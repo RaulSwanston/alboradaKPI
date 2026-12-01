@@ -74,15 +74,15 @@ export default async function accesoGuardiaController(contexto) {
     });
   };
 
-  // Cuenta regresiva compacta: "5 h 23 min", "23 min 10 s", "10 s".
+  // Cuenta regresiva compacta: "5 h 23 min 07 s", "23 min 10 s", "10 s".
   const formatCountdown = (ms) => {
     const total = Math.max(0, Math.floor(Number(ms) / 1000));
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor((total % 3600) / 60);
-    const seconds = total % 60;
-    if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
-    if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, '0')} s`;
-    return `${seconds} s`;
+    const seconds = String(total % 60).padStart(2, '0');
+    if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min ${seconds} s`;
+    if (minutes > 0) return `${minutes} min ${seconds} s`;
+    return `${Number(seconds)} s`;
   };
 
   const statusLabel = (status) => {
