@@ -330,7 +330,7 @@ export default async function configManagerController(contexto) {
         const { moduleRegistry } = localConfig;
         const moduleKeys = Array.isArray(localConfig.accessControl.modules) && localConfig.accessControl.modules.length
             ? localConfig.accessControl.modules
-            : Object.keys(moduleRegistry);
+            : Object.keys(moduleRegistry || {});
         const roleLabel = (role) => role.isSystem && SYSTEM_ROLE_LABEL_KEYS[role.id]
             ? t(SYSTEM_ROLE_LABEL_KEYS[role.id])
             : role.label;
