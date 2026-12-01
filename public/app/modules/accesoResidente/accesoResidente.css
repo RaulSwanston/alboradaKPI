@@ -326,3 +326,43 @@
 .acceso-empty {
   text-align: center;
 }
+
+/* `.hidden` de root.css (0,1,0) pierde contra `.acceso-list` y
+   `.acceso-filter` por orden de carga. El selector del wrapper sube la
+   especificidad sin recurrir a !important. */
+.acceso-residente-wrapper .hidden {
+  display: none;
+}
+
+.acceso-countdown,
+.acceso-created-countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+.acceso-countdown {
+  font-weight: 700;
+}
+
+.acceso-created-countdown {
+  margin: 0 0 0.85rem;
+  color: var(--color-gurkha-500);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.acceso-created.is-expired .acceso-qr-wrap,
+.acceso-created.is-expired .acceso-qr-hint,
+.acceso-created.is-expired #acceso-qr-fallback,
+.acceso-created.is-expired .acceso-form-actions {
+  display: none;
+}
+
+.acceso-created-expired {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.9rem;
+  font-weight: 600;
+}

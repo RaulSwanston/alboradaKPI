@@ -99,8 +99,10 @@
       <div class="acceso-field">
         <label for="acceso-expiry"><!-- ::i18n.acceso.resident.expiry --></label>
         <select id="acceso-expiry" name="expiresInHours">
+          <option value="6"><!-- ::i18n.acceso.resident.hours6 --></option>
           <option value="12"><!-- ::i18n.acceso.resident.hours12 --></option>
           <option value="24" selected><!-- ::i18n.acceso.resident.hours24 --></option>
+          <option value="0"><!-- ::i18n.acceso.resident.neverExpires --></option>
         </select>
       </div>
     </div>
@@ -137,6 +139,8 @@
   <div class="acceso-card acceso-created hidden" id="acceso-created">
     <h2 class="acceso-card-title"><!-- ::i18n.acceso.resident.createdTitle --></h2>
     <p class="acceso-created-visitor" id="acceso-created-visitor"></p>
+    <p class="acceso-created-countdown" id="acceso-created-countdown"></p>
+    <p class="acceso-created-expired hidden" id="acceso-created-expired"><!-- ::i18n.acceso.resident.expiredNote --></p>
     <div class="acceso-qr-wrap">
       <canvas id="acceso-qr-canvas" width="240" height="240"></canvas>
     </div>

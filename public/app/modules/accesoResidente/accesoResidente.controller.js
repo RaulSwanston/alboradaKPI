@@ -68,6 +68,8 @@ export default async function accesoResidenteController(contexto) {
   const emptyEl = document.getElementById('acceso-empty');
   const createdEl = document.getElementById('acceso-created');
   const createdVisitorEl = document.getElementById('acceso-created-visitor');
+  const createdCountdownEl = document.getElementById('acceso-created-countdown');
+  const createdExpiredEl = document.getElementById('acceso-created-expired');
   const qrCanvas = document.getElementById('acceso-qr-canvas');
   const qrFallbackEl = document.getElementById('acceso-qr-fallback');
   const errorEl = document.getElementById('acceso-form-error');
@@ -127,8 +129,21 @@ export default async function accesoResidenteController(contexto) {
     });
   };
 
+  // Cuenta regresiva compacta: "5 h 23 min", "23 min 10 s", "10 s".
+  const formatCountdown = (ms) => {
+    const total = Math.max(0, Math.floor(Number(ms) / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
+    if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, '0')} s`;
+    return `${seconds} s`;
+  };
+
   const effectiveStatus = (visit) => {
-    if (visit.status === 'pending' && Number(visit.expiresAt) <= Date.now()) return 'expired';
+    if (visit.status === 'pending' && !visit.neverExpires && Number(visit.expiresAt) <= Date.now()) {
+      return 'expired';
+    }
     return visit.status;
   };
 
@@ -198,6 +213,7 @@ export default async function accesoResidenteController(contexto) {
           ? 'acceso.resident.emptyAll'
           : 'acceso.resident.empty');
       }
+      listEl.innerHTML = '';
       listEl.classList.add('hidden');
       emptyEl?.classList.remove('hidden');
       return;
@@ -219,7 +235,13 @@ export default async function accesoResidenteController(contexto) {
       if (visit.unitId) {
         meta.push(`<div><dt>${escapeHtml(t('acceso.resident.unit'))}</dt><dd>${escapeHtml(visit.unitId)}</dd></div>`);
       }
-      meta.push(`<div><dt>${escapeHtml(t('acceso.resident.expires'))}</dt><dd>${escapeHtml(formatDateTime(visit.expiresAt))}</dd></div>`);
+      if (visit.neverExpires) {
+        meta.push(`<div><dt>${escapeHtml(t('acceso.resident.expires'))}</dt><dd>${escapeHtml(t('acceso.resident.neverExpires'))}</dd></div>`);
+      } else if (status === 'pending') {
+        meta.push(`<div><dt>${escapeHtml(t('acceso.resident.expires'))}</dt><dd><span class="acceso-countdown" data-countdown-until="${Number(visit.expiresAt)}">${escapeHtml(formatCountdown(Number(visit.expiresAt) - Date.now()))}</span></dd></div>`);
+      } else {
+        meta.push(`<div><dt>${escapeHtml(t('acceso.resident.expires'))}</dt><dd>${escapeHtml(formatDateTime(visit.expiresAt))}</dd></div>`);
+      }
       if (Number(visit.visitorCount) > 1) {
         meta.push(`<div><dt>${escapeHtml(t('acceso.resident.count'))}</dt><dd>${Number(visit.visitorCount)}</dd></div>`);
       }
@@ -268,13 +290,35 @@ export default async function accesoResidenteController(contexto) {
     }
   };
 
+  const markCreatedExpired = () => {
+    if (!createdEl || createdEl.classList.contains('is-expired')) return;
+    createdEl.classList.add('is-expired');
+    if (createdCountdownEl) createdCountdownEl.textContent = t('acceso.resident.expiredNow');
+    createdExpiredEl?.classList.remove('hidden');
+  };
+
   const showCreated = async (visit) => {
     if (!visit) return;
     currentCreated = visit;
-    createdEl?.classList.remove('hidden');
+    createdEl?.classList.remove('hidden', 'is-expired');
     formEl?.classList.add('hidden');
+    createdExpiredEl?.classList.add('hidden');
     if (createdVisitorEl) {
-      createdVisitorEl.textContent = `${visit.visitorName} · ${formatDateTime(visit.expiresAt)}`;
+      createdVisitorEl.textContent = visit.neverExpires
+        ? `${visit.visitorName} · ${t('acceso.resident.neverExpires')}`
+        : `${visit.visitorName} · ${formatDateTime(visit.expiresAt)}`;
+    }
+    if (createdCountdownEl) {
+      if (visit.neverExpires) {
+        createdCountdownEl.textContent = t('acceso.resident.neverExpires');
+        delete createdCountdownEl.dataset.countdownUntil;
+      } else {
+        createdCountdownEl.textContent = t('acceso.resident.expiresIn', {
+          time: formatCountdown(Number(visit.expiresAt) - Date.now())
+        });
+        createdCountdownEl.dataset.countdownUntil = String(visit.expiresAt);
+        if (Number(visit.expiresAt) <= Date.now()) markCreatedExpired();
+      }
     }
     if (qrFallbackEl) {
       qrFallbackEl.textContent = '';
@@ -312,11 +356,15 @@ export default async function accesoResidenteController(contexto) {
       return null;
     }
 
+    const expiryValue = field('expiresInHours')?.value;
+    const expiresInHours = expiryValue === '0'
+      ? 0
+      : ([6, 12, 24].includes(Number(expiryValue)) ? Number(expiryValue) : 24);
     const payload = {
       visitorName,
       purpose,
       visitorCount: Number(field('visitorCount')?.value) || 1,
-      expiresInHours: Number(field('expiresInHours')?.value) === 12 ? 12 : 24
+      expiresInHours
     };
 
     const optional = {
@@ -478,7 +526,8 @@ export default async function accesoResidenteController(contexto) {
     if (action === 'renew') {
       button.disabled = true;
       try {
-        const renewed = await d1RenewAccessVisit(id, { expiresInHours: 24 });
+        // Sin body: el Worker conserva la duracion original del pase.
+        const renewed = await d1RenewAccessVisit(id);
         if (!renewed) throw new Error(t('acceso.resident.errorRenew'));
         visits.unshift(renewed);
         renderList();
@@ -552,6 +601,44 @@ export default async function accesoResidenteController(contexto) {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }, { signal });
 
+  // Un solo intervalo para todas las tarjetas visibles y el QR abierto.
+  // Cuando un pase pendiente cruza su vencimiento, se marca como vencido y
+  // se vuelve a pintar la lista para que aparezca "Renovar".
+  let countdownTimer = null;
+  const tickCountdown = () => {
+    const nowMs = Date.now();
+    let changed = false;
+    visits.forEach((visit) => {
+      if (visit.status === 'pending' && !visit.neverExpires && Number(visit.expiresAt) <= nowMs) {
+        visit.status = 'expired';
+        changed = true;
+      }
+    });
+    if (changed) renderList();
+
+    listEl?.querySelectorAll('.acceso-countdown[data-countdown-until]').forEach((el) => {
+      const until = Number(el.dataset.countdownUntil);
+      if (!Number.isFinite(until)) return;
+      const remaining = until - nowMs;
+      el.textContent = remaining <= 0
+        ? t('acceso.resident.expiredNow')
+        : formatCountdown(remaining);
+    });
+
+    if (createdCountdownEl?.dataset.countdownUntil) {
+      const remaining = Number(createdCountdownEl.dataset.countdownUntil) - nowMs;
+      if (remaining <= 0) {
+        createdCountdownEl.textContent = t('acceso.resident.expiredNow');
+        markCreatedExpired();
+      } else {
+        createdCountdownEl.textContent = t('acceso.resident.expiresIn', {
+          time: formatCountdown(remaining)
+        });
+      }
+    }
+  };
+  countdownTimer = setInterval(tickCountdown, 1000);
+
   const loadVisits = async () => {
     try {
       visits = await d1AccessVisits({ limit: 100, mine: isStaff && onlyMine });
@@ -584,5 +671,8 @@ export default async function accesoResidenteController(contexto) {
     renderFrequent();
   }
 
-  return () => ac.abort();
+  return () => {
+    clearInterval(countdownTimer);
+    ac.abort();
+  };
 }

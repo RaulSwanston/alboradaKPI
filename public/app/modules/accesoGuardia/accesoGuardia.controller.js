@@ -74,6 +74,17 @@ export default async function accesoGuardiaController(contexto) {
     });
   };
 
+  // Cuenta regresiva compacta: "5 h 23 min", "23 min 10 s", "10 s".
+  const formatCountdown = (ms) => {
+    const total = Math.max(0, Math.floor(Number(ms) / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
+    if (minutes > 0) return `${minutes} min ${String(seconds).padStart(2, '0')} s`;
+    return `${seconds} s`;
+  };
+
   const statusLabel = (status) => {
     const key = {
       pending: 'statusPending',
@@ -122,6 +133,7 @@ export default async function accesoGuardiaController(contexto) {
   let history = [];
   let stream = null;
   let rafId = null;
+  let countdownTimer = null;
   let scanning = false;
   let lastFrameAt = 0;
 
@@ -133,12 +145,52 @@ export default async function accesoGuardiaController(contexto) {
     `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`
   );
 
+  // Igual que metaRow, pero el valor ya viene como HTML seguro (cuenta regresiva).
+  const metaRowHtml = (label, html) => (
+    `<div><dt>${escapeHtml(label)}</dt><dd>${html}</dd></div>`
+  );
+
+  function stopCountdown() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+  }
+
+  function startCountdown(visit) {
+    stopCountdown();
+    if (!visit || visit.neverExpires || visit.status !== 'pending') return;
+    const until = Number(visit.expiresAt);
+    if (!Number.isFinite(until) || until <= Date.now()) return;
+    countdownTimer = setInterval(() => {
+      const el = resultEl?.querySelector('[data-guardia-countdown]');
+      if (!el) {
+        stopCountdown();
+        return;
+      }
+      const remaining = until - Date.now();
+      if (remaining <= 0) {
+        stopCountdown();
+        currentCanEnter = false;
+        currentReason = 'expired';
+        renderResult({
+          visit: { ...currentVisit, status: 'expired' },
+          canEnter: false,
+          reason: 'expired'
+        });
+        return;
+      }
+      el.textContent = formatCountdown(remaining);
+    }, 1000);
+  }
+
   const renderResult = (result) => {
     if (!resultEl) return;
 
     const { visit, canEnter = false, reason = null, committed = false } = result || {};
 
     if (!visit) {
+      stopCountdown();
       resultEl.innerHTML = '';
       resultEl.classList.add('hidden');
       return;
@@ -150,7 +202,16 @@ export default async function accesoGuardiaController(contexto) {
 
     if (visit.unitId) meta.push(metaRow(t('acceso.guard.unit'), visit.unitId));
     if (visit.residentName) meta.push(metaRow(t('acceso.guard.resident'), visit.residentName));
-    meta.push(metaRow(t('acceso.guard.validity'), formatDateTime(visit.expiresAt)));
+    if (visit.neverExpires) {
+      meta.push(metaRow(t('acceso.guard.validity'), t('acceso.guard.neverExpires')));
+    } else if (!committed && status === 'pending' && Number(visit.expiresAt) > Date.now()) {
+      meta.push(metaRowHtml(
+        t('acceso.guard.validity'),
+        `<span class="guardia-countdown" data-guardia-countdown="${Number(visit.expiresAt)}">${escapeHtml(formatCountdown(Number(visit.expiresAt) - Date.now()))}</span>`
+      ));
+    } else {
+      meta.push(metaRow(t('acceso.guard.validity'), formatDateTime(visit.expiresAt)));
+    }
     if (Number(visit.visitorCount) > 1) {
       meta.push(metaRow(t('acceso.guard.people'), Number(visit.visitorCount)));
     }
@@ -197,6 +258,8 @@ export default async function accesoGuardiaController(contexto) {
     `;
     resultEl.classList.remove('hidden');
     resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (committed) stopCountdown();
+    else startCountdown(visit);
   };
 
   /* ------------------------------------------------------------------ */
@@ -474,6 +537,7 @@ export default async function accesoGuardiaController(contexto) {
   await loadHistory();
 
   return () => {
+    stopCountdown();
     ac.abort();
     stopCamera();
   };

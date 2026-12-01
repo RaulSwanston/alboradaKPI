@@ -289,3 +289,16 @@
   color: var(--color-gurkha-600);
   white-space: nowrap;
 }
+
+/* `.hidden` de root.css (0,1,0) pierde contra reglas de display del módulo
+   por orden de carga. El selector del wrapper sube la especificidad sin
+   recurrir a !important. */
+.acceso-guardia-wrapper .hidden {
+  display: none;
+}
+
+.guardia-countdown {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
