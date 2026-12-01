@@ -37,7 +37,10 @@ async function initLoginModule() {
     loginForm.addEventListener("submit", async function (e) {
       errorMessageElement.textContent = '';
       e.preventDefault();
-      const result = await handleSignInWithEmailAndPassword(e.target["email"].value, e.target["password"].value);
+      // Se recorta el correo: al pegar desde el portapapeles es fácil que
+      // arrastre espacios y Firebase los rechaza como credencial inválida.
+      const email = (e.target["email"].value || '').trim();
+      const result = await handleSignInWithEmailAndPassword(email, e.target["password"].value);
       if (result.success) { window.location.href = '/dashboard/resumen';
         // showToast('¡Inicio de sesión exitoso!');
       }
