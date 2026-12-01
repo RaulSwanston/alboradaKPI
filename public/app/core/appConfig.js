@@ -357,8 +357,9 @@ export const appConfig = {
         labelKey: "navigation.services",
         path: "/services",
         icon: "heart",
-        roles: ["admin", "resident", "guest"],
+        roles: ["admin", "resident", "guest", "security"],
         items: [
+          { labelKey: "navigation.acceso", path: "/acceso", icon: "qr-code", roles: ["admin", "resident", "guest", "security"] },
           { labelKey: "navigation.estadoCuenta", path: "/dashboard/estado-cuenta", icon: "wallet", roles: ["resident"] },
           { labelKey: "navigation.catalog", path: "/services", icon: "box", roles: ["admin"] },
           { labelKey: "navigation.requests", path: "/dashboard/requests", icon: "file-text", roles: ["admin"] },

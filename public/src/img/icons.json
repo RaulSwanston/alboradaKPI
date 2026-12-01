@@ -10,7 +10,7 @@
         "residence",
         "building"
       ],
-      "svg": "<svg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'><path d='M1 6V15H6V11C6 9.89543 6.89543 9 8 9C9.10457 9 10 9.89543 10 11V15H15V6L8 0L1 6Z' fill='#000000'/></svg>"
+      "svg": "<svg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'><path d='M1 6V15H6V11C6 9.89543 6.89543 9 8 9C9.10457 9 10 9.89543 10 11V15H15V6L8 0L1 6Z' fill='currentColor'/></svg>"
     },
     {
       "name": "wrench",
@@ -247,7 +247,7 @@
         "reminders",
         "notices"
       ],
-      "svg": "<svg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'><path d='M3 5C3 2.23858 5.23858 0 8 0C10.7614 0 13 2.23858 13 5V8L15 10V12H1V10L3 8V5Z' fill='#000000'/><path d='M7.99999 16C6.69378 16 5.58254 15.1652 5.1707 14H10.8293C10.4175 15.1652 9.30621 16 7.99999 16Z' fill='#000000'/></svg>"
+      "svg": "<svg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'><path d='M3 5C3 2.23858 5.23858 0 8 0C10.7614 0 13 2.23858 13 5V8L15 10V12H1V10L3 8V5Z' fill='currentColor'/><path d='M7.99999 16C6.69378 16 5.58254 15.1652 5.1707 14H10.8293C10.4175 15.1652 9.30621 16 7.99999 16Z' fill='currentColor'/></svg>"
     },
     {
       "name": "file-text",
@@ -258,7 +258,7 @@
         "regulations",
         "bylaws"
       ],
-      "svg": "<svg viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'><title>file-text-solid</title><g id='Layer_2' data-name='Layer 2'><g id='icons_Q2' data-name='icons Q2'><path d='M40,3H8A2,2,0,0,0,6,5V43a2,2,0,0,0,2,2H40a2,2,0,0,0,2-2V5A2,2,0,0,0,40,3ZM25.4,33.4A2,2,0,0,1,24,34H16a2,2,0,0,1-2-2,2.1,2.1,0,0,1,2-2h8a2,2,0,0,1,2,2A2,2,0,0,1,25.4,33.4Zm8-8A2,2,0,0,1,32,26H16a2,2,0,0,1-2-2,2.1,2.1,0,0,1,2-2H32a2,2,0,0,1,2,2A2,2,0,0,1,33.4,25.4Zm0-8A2,2,0,0,1,32,18H16a2,2,0,0,1-2-2,2.1,2.1,0,0,1,2-2H32a2,2,0,0,1,2,2A2,2,0,0,1,33.4,17.4Z'/></g></g></svg>"
+      "svg": "<svg viewBox='0 0 48 48' fill='currentColor' xmlns='http://www.w3.org/2000/svg'><title>file-text-solid</title><g id='Layer_2' data-name='Layer 2'><g id='icons_Q2' data-name='icons Q2'><path d='M40,3H8A2,2,0,0,0,6,5V43a2,2,0,0,0,2,2H40a2,2,0,0,0,2-2V5A2,2,0,0,0,40,3ZM25.4,33.4A2,2,0,0,1,24,34H16a2,2,0,0,1-2-2,2.1,2.1,0,0,1,2-2h8a2,2,0,0,1,2,2A2,2,0,0,1,25.4,33.4Zm8-8A2,2,0,0,1,32,26H16a2,2,0,0,1-2-2,2.1,2.1,0,0,1,2-2H32a2,2,0,0,1,2,2A2,2,0,0,1,33.4,25.4Zm0-8A2,2,0,0,1,32,18H16a2,2,0,0,1-2-2,2.1,2.1,0,0,1,2-2H32a2,2,0,0,1,2,2A2,2,0,0,1,33.4,17.4Z'/></g></g></svg>"
     },
     {
       "name": "mail",
@@ -379,7 +379,7 @@
         "business",
         "board"
       ],
-      "svg": "<svg version='1.0' id='Layer_1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 64 64' enable-background='new 0 0 64 64' xml:space='preserve'><g><rect x='14' y='36' fill='#231F20' width='4' height='10'/><path fill='#231F20' d='M52,47c0,0.553-0.447,1-1,1h-6c-0.553,0-1-0.447-1-1v-5H20v5c0,0.553-0.447,1-1,1h-6c-0.553,0-1-0.447-1-1 v-5H0v18c0,2.211,1.789,4,4,4h56c2.211,0,4-1.789,4-4V42H52V47z'/><rect x='46' y='36' fill='#231F20' width='4' height='10'/><path fill='#231F20' d='M60,13H48V4c0-2.211-1.789-4-4-4H20c-2.211,0-4,1.789-4,4v9H4c-2.211,0-4,1.789-4,4v23h12v-5 c0-0.553,0.447-1,1-1h6c0.553,0,1,0.447,1,1v5h24v-5c0-0.553,0.447-1,1-1h6c0.553,0,1,0.447,1,1v5h12V17C64,14.789,62.211,13,60,13 z M42,13H22V6h20V13z'/></g></svg>"
+      "svg": "<svg version='1.0' id='Layer_1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 64 64' enable-background='new 0 0 64 64' xml:space='preserve'><g><rect x='14' y='36' fill='currentColor' width='4' height='10'/><path fill='currentColor' d='M52,47c0,0.553-0.447,1-1,1h-6c-0.553,0-1-0.447-1-1v-5H20v5c0,0.553-0.447,1-1,1h-6c-0.553,0-1-0.447-1-1 v-5H0v18c0,2.211,1.789,4,4,4h56c2.211,0,4-1.789,4-4V42H52V47z'/><rect x='46' y='36' fill='currentColor' width='4' height='10'/><path fill='currentColor' d='M60,13H48V4c0-2.211-1.789-4-4-4H20c-2.211,0-4,1.789-4,4v9H4c-2.211,0-4,1.789-4,4v23h12v-5 c0-0.553,0.447-1,1-1h6c0.553,0,1,0.447,1,1v5h24v-5c0-0.553,0.447-1,1-1h6c0.553,0,1,0.447,1,1v5h12V17C64,14.789,62.211,13,60,13 z M42,13H22V6h20V13z'/></g></svg>"
     },
     {
       "name": "hard-hat",
@@ -401,7 +401,7 @@
         "news",
         "updates"
       ],
-      "svg": "<svg viewBox='0 -1 32 32' version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'><g id='Page-1' stroke='none' stroke-width='1' fill='none' fill-rule='evenodd'><g id='Icon-Set-Filled' transform='translate(-206.000000, -310.000000)' fill='#000000'><path d='M224,330 L227,330 L227,316 L224,316 L224,330 Z M236,310 L229,314.667 L229,331.333 L236,336 C237.104,336 238,335.104 238,334 L238,312 C238,310.896 237.104,310 236,310 L236,310 Z M206,323 C206,326.733 208.561,329.148 212.019,329.81 L212,330 L212,338 C212,339.104 212.896,340 214,340 L217,340 C218.104,340 219,339.104 219,338 L219,330 L222,330 L222,316 L214,316 C209.582,316 206,318.582 206,323 L206,323 Z' id='megaphone'></path></g></g></svg>"
+      "svg": "<svg viewBox='0 -1 32 32' version='1.1' xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink'><g id='Page-1' stroke='none' stroke-width='1' fill='none' fill-rule='evenodd'><g id='Icon-Set-Filled' transform='translate(-206.000000, -310.000000)' fill='currentColor'><path d='M224,330 L227,330 L227,316 L224,316 L224,330 Z M236,310 L229,314.667 L229,331.333 L236,336 C237.104,336 238,335.104 238,334 L238,312 C238,310.896 237.104,310 236,310 L236,310 Z M206,323 C206,326.733 208.561,329.148 212.019,329.81 L212,330 L212,338 C212,339.104 212.896,340 214,340 L217,340 C218.104,340 219,339.104 219,338 L219,330 L222,330 L222,316 L214,316 C209.582,316 206,318.582 206,323 L206,323 Z' id='megaphone'></path></g></g></svg>"
     },
     {
       "name": "clipboard-list",
@@ -654,7 +654,7 @@
         "pending",
         "schedule"
       ],
-      "svg": "<svg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'><rect width='24' height='24'/><path fill-rule='evenodd' clip-rule='evenodd' d='M2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12ZM15.8321 14.5547C15.5257 15.0142 14.9048 15.1384 14.4453 14.8321L11.8451 13.0986C11.3171 12.7466 11 12.1541 11 11.5196L11 11.5L11 7C11 6.44772 11.4477 6 12 6C12.5523 6 13 6.44772 13 7L13 11.4648L15.5547 13.1679C16.0142 13.4743 16.1384 14.0952 15.8321 14.5547Z' fill='#323232'/></svg>"
+      "svg": "<svg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'><rect width='24' height='24'/><path fill-rule='evenodd' clip-rule='evenodd' d='M2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12ZM15.8321 14.5547C15.5257 15.0142 14.9048 15.1384 14.4453 14.8321L11.8451 13.0986C11.3171 12.7466 11 12.1541 11 11.5196L11 11.5L11 7C11 6.44772 11.4477 6 12 6C12.5523 6 13 6.44772 13 7L13 11.4648L15.5547 13.1679C16.0142 13.4743 16.1384 14.0952 15.8321 14.5547Z' fill='currentColor'/></svg>"
     },
     {
       "name": "washing-machine",
@@ -2206,6 +2206,19 @@
         "safety"
       ],
       "svg": ""
+    },
+    {
+      "name": "qr-code",
+      "tags": [
+        "qr",
+        "code",
+        "access",
+        "visit",
+        "pass",
+        "scan",
+        "entry"
+      ],
+      "svg": "<svg viewBox='0 0 24 24' fill='none' xmlns='http://www.w3.org/2000/svg'><g fill='currentColor'><path d='M11,4V9a2,2,0,0,1-2,2H4A2,2,0,0,1,2,9V4A2,2,0,0,1,4,2H9A2,2,0,0,1,11,4Zm9-2H15a2,2,0,0,0-2,2V9a2,2,0,0,0,2,2h5a2,2,0,0,0,2-2V4A2,2,0,0,0,20,2ZM9,13H4a2,2,0,0,0-2,2v5a2,2,0,0,0,2,2H9a2,2,0,0,0,2-2V15A2,2,0,0,0,9,13Zm5,5h3a1,1,0,0,0,1-1V14a1,1,0,0,0-1-1H14a1,1,0,0,0-1,1v3A1,1,0,0,0,14,18Zm7-5a1,1,0,0,0-1,1v5a1,1,0,0,1-1,1H14a1,1,0,0,0,0,2h5a3,3,0,0,0,3-3V14A1,1,0,0,0,21,13Z' fill='currentColor'/></g></svg>"
     },
     {
       "name": "scan-face",

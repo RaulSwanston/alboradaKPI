@@ -207,10 +207,14 @@ export class RenderView {
     // de admin a quien no los tiene.
     const isAdmin = contexto?.data?.permissions?.isAdmin === true;
     const isResident = contexto?.data?.permissions?.isResident === true;
+    const isSecurity = contexto?.data?.permissions?.isSecurity === true
+      || contexto?.data?.permissions?.role === 'security';
     document.querySelectorAll('[data-role-required="admin"]')
       .forEach(el => el.classList.toggle('hidden', !isAdmin));
     document.querySelectorAll('[data-role-required="resident"]')
       .forEach(el => el.classList.toggle('hidden', !isResident));
+    document.querySelectorAll('[data-role-required="security"]')
+      .forEach(el => el.classList.toggle('hidden', !isSecurity));
 
     console.log(`✅ Ciclo de renderizado completado con éxito.`);
   }

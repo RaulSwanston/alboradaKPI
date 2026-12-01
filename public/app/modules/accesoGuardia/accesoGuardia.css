@@ -1,0 +1,291 @@
+@import url('/src/css/acceso.css');
+
+/* --- Acción principal: escanear --- */
+.guardia-scan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+  text-align: center;
+}
+
+.guardia-scan-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  border: none;
+  border-radius: 1rem;
+  background: var(--color-primary);
+  color: white;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  padding: 1.4rem 1.25rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.guardia-scan-btn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.guardia-scan-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.guardia-scan-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.guardia-scan-icon {
+  display: inline-flex;
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.guardia-scan-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.guardia-scan-hint {
+  margin: 0;
+  color: var(--color-gurkha-500);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* --- Código manual --- */
+.guardia-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+
+.guardia-manual label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--color-gurkha-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.guardia-manual-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.guardia-manual-row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+  border: 1px solid var(--color-gurkha-200);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--color-text-primary);
+  background: white;
+}
+
+.guardia-manual-row input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-kaitoke-green-100);
+}
+
+/* --- Cámara --- */
+.guardia-camera {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.guardia-camera-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #111;
+  border-radius: 1.25rem;
+  overflow: hidden;
+}
+
+.guardia-camera-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.guardia-camera-guide {
+  position: absolute;
+  inset: 18%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.guardia-camera-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.guardia-camera-status {
+  margin: 0;
+  color: var(--color-gurkha-500);
+  font-size: 0.85rem;
+}
+
+/* --- Resultado del pase --- */
+.guardia-result {
+  margin-bottom: 1.5rem;
+}
+
+.guardia-pass {
+  background: white;
+  border: 1px solid var(--color-gurkha-100);
+  border-left: 6px solid var(--color-gurkha-300);
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.guardia-pass-ok {
+  border-left-color: #16a34a;
+}
+
+.guardia-pass-bad {
+  border-left-color: #dc2626;
+}
+
+.guardia-pass-done {
+  border-left-color: #16a34a;
+  background: #f0fff4;
+}
+
+.guardia-pass-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.guardia-pass-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.guardia-pass-purpose {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-gurkha-500);
+}
+
+.guardia-pass-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.guardia-pass-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.guardia-pass-meta dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-gurkha-400);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.guardia-pass-meta dd {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  text-align: right;
+}
+
+.guardia-pass-note {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.guardia-pass-note-ok {
+  background: #f0fff4;
+  color: #166534;
+}
+
+.guardia-pass-note-bad {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.guardia-pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* --- Historial del día --- */
+.guardia-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.guardia-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: white;
+  border: 1px solid var(--color-gurkha-100);
+  border-radius: 0.85rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.guardia-history-main {
+  min-width: 0;
+}
+
+.guardia-history-name {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--color-text-primary);
+}
+
+.guardia-history-detail {
+  font-size: 0.78rem;
+  color: var(--color-gurkha-500);
+}
+
+.guardia-history-time {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-gurkha-600);
+  white-space: nowrap;
+}

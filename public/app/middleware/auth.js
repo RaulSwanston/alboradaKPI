@@ -96,6 +96,7 @@ export const sessionGuard = async (contexto) => {
     isActive: profile.isActive === true,
     isAdmin,
     isResident: (profile.propertyIds && profile.propertyIds.length > 0),
+    isSecurity: effectiveRole === 'security',
     role: effectiveRole,
     signInProviderIds: authMethod.providerIds,
     hasPasswordProvider: authMethod.hasPasswordProvider,
@@ -172,6 +173,9 @@ export async function initSessionUI(contexto) {
   
   document.querySelectorAll('[data-role-required="resident"]')
     .forEach(el => el.classList.toggle('hidden', !permissions.isResident));
+
+  document.querySelectorAll('[data-role-required="security"]')
+    .forEach(el => el.classList.toggle('hidden', !permissions.isSecurity));
 }
 
 /**
@@ -189,4 +193,41 @@ export const adminGuard = (contexto) => {
     return false;
   }
   return true;
+};
+
+/**
+ * accessGuard (Middleware para el Router)
+ * Decide qué pantalla del módulo "Acceso" se renderiza según el rol.
+ * Debe correr DESPUÉS de sessionGuard, que es quien popula contexto.data.permissions.
+ *
+ * - `security` (guardia): solo escanea QR -> vista de guardia.
+ * - admin/owner/resident/guest: crean y administran pases -> vista de residente.
+ *
+ * Se apoya en el desvío dinámico del router (`contexto.data.forcedView`) para
+ * cargar únicamente el módulo que corresponde. Así el guardia nunca descarga
+ * el módulo de residente ni viceversa.
+ * @returns {boolean} false si el acceso es denegado (detiene la navegación).
+ */
+export const accessGuard = (contexto) => {
+  // Si sessionGuard ya forzó una vista (ej. verificación de email), se respeta.
+  if (contexto?.data?.forcedView) return true;
+
+  const permissions = contexto?.data?.permissions;
+  const role = permissions?.role;
+
+  if (role === 'security') {
+    contexto.data.forcedView = 'dashboard/acceso-guardia';
+    return true;
+  }
+
+  const canManagePasses = permissions?.isAdmin === true
+    || role === 'owner'
+    || role === 'resident'
+    || role === 'guest';
+
+  if (canManagePasses) return true;
+
+  console.warn("Acceso denegado: el rol no tiene acceso al módulo de visitas.");
+  window.location.href = '/dashboard/profile';
+  return false;
 };

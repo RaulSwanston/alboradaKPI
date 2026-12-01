@@ -1033,3 +1033,52 @@ export async function d1PendingCounts() {
     payments: p.notifications?.length ?? 0
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Acceso (visitas con QR)                                             */
+/* ------------------------------------------------------------------ */
+
+export async function d1AccessVisits({ status = null, limit = 100 } = {}) {
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (limit) params.set('limit', String(limit));
+  const qs = params.toString();
+  const j = await apiGet(`access-visits${qs ? `?${qs}` : ''}`);
+  return j.visits ?? [];
+}
+
+export async function d1CreateAccessVisit(data) {
+  const j = await apiSend('POST', 'access-visits', data);
+  return j.visit ?? null;
+}
+
+export async function d1AccessFrequentVisitors() {
+  const j = await apiGet('access-visits/frequent');
+  return j.frequentVisitors ?? [];
+}
+
+export async function d1SaveAccessFrequentVisitor(data) {
+  return apiSend('POST', 'access-visits/frequent', data);
+}
+
+export async function d1DeleteAccessFrequentVisitor(id) {
+  return apiSend('DELETE', `access-visits/frequent/${encodeURIComponent(id)}`);
+}
+
+export async function d1CancelAccessVisit(id) {
+  return apiSend('POST', `access-visits/${encodeURIComponent(id)}/cancel`, {});
+}
+
+export async function d1RenewAccessVisit(id, data = {}) {
+  const j = await apiSend('POST', `access-visits/${encodeURIComponent(id)}/renew`, data);
+  return j.visit ?? null;
+}
+
+export async function d1AccessVisit(id) {
+  const j = await apiGet(`access-visits/${encodeURIComponent(id)}`);
+  return j.visit ?? null;
+}
+
+export async function d1ScanAccessVisit(qrToken, { preview = false } = {}) {
+  return apiSend('POST', 'access-visits/scan', { qrToken, preview });
+}

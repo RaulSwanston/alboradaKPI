@@ -1,0 +1,273 @@
+@import url('/src/css/acceso.css');
+
+/* --- Botones --- */
+.acceso-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  padding: 0.65rem 1rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.acceso-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.acceso-btn-primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.acceso-btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.acceso-btn-ghost {
+  background: white;
+  border-color: var(--color-gurkha-200);
+  color: var(--color-text-primary);
+}
+
+.acceso-btn-ghost:hover:not(:disabled) {
+  background: var(--color-gurkha-50);
+}
+
+.acceso-btn-danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.acceso-btn-danger:hover:not(:disabled) {
+  background: #fecaca;
+}
+
+.acceso-btn-icon {
+  display: inline-flex;
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.acceso-btn-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+/* --- Formulario --- */
+.acceso-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.acceso-card-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.acceso-section-title {
+  margin: 1.75rem 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.acceso-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.acceso-field label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--color-gurkha-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.acceso-field input,
+.acceso-field select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-gurkha-200);
+  border-radius: 0.75rem;
+  background: white;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.acceso-field input:focus,
+.acceso-field select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-kaitoke-green-100);
+}
+
+.acceso-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 1rem;
+}
+
+.acceso-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.acceso-inline select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.acceso-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.acceso-error {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* --- Pase recién creado / QR --- */
+.acceso-created {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.acceso-created-visitor {
+  margin: 0.35rem 0 1rem;
+  color: var(--color-gurkha-500);
+  font-size: 0.9rem;
+}
+
+.acceso-qr-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem;
+}
+
+.acceso-qr-wrap canvas {
+  width: min(240px, 100%);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.acceso-qr-hint {
+  margin: 0 0 1rem;
+  color: var(--color-gurkha-500);
+  font-size: 0.85rem;
+}
+
+.acceso-qr-fallback {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--color-gurkha-50);
+  color: var(--color-text-primary);
+  font-family: monospace;
+  font-size: 0.8rem;
+  word-break: break-all;
+}
+
+/* --- Lista de pases --- */
+.acceso-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+}
+
+.acceso-pass {
+  background: white;
+  border: 1px solid var(--color-gurkha-100);
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.acceso-pass-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.acceso-pass-name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.acceso-pass-purpose {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-gurkha-500);
+}
+
+.acceso-pass-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.acceso-pass-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.acceso-pass-meta dt {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-gurkha-400);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.acceso-pass-meta dd {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  text-align: right;
+}
+
+.acceso-pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.acceso-empty {
+  text-align: center;
+}

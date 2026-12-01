@@ -1,0 +1,162 @@
+<section class="acceso-wrapper acceso-residente-wrapper">
+  <header class="acceso-header">
+    <div class="acceso-header-left">
+      <button
+        type="button"
+        class="acceso-back"
+        id="acceso-back"
+        data-icon="chevron-left"
+        onclick="router.navigate('/dashboard/resumen')"
+      ></button>
+      <div>
+        <h1 class="acceso-title"><!-- ::i18n.acceso.resident.title --></h1>
+        <p class="acceso-subtitle"><!-- ::i18n.acceso.resident.subtitle --></p>
+      </div>
+    </div>
+    <button type="button" class="acceso-btn acceso-btn-primary" id="acceso-new-pass">
+      <span class="acceso-btn-icon" data-icon="plus-circle"></span>
+      <span><!-- ::i18n.acceso.resident.newPass --></span>
+    </button>
+  </header>
+
+  <form id="acceso-pass-form" class="acceso-card acceso-form hidden" novalidate>
+    <h2 class="acceso-card-title"><!-- ::i18n.acceso.resident.formTitle --></h2>
+
+    <div class="acceso-field">
+      <label for="acceso-visitor-name"><!-- ::i18n.acceso.resident.visitor --> *</label>
+      <input
+        id="acceso-visitor-name"
+        name="visitorName"
+        type="text"
+        maxlength="120"
+        autocomplete="name"
+        required
+      />
+    </div>
+
+    <div class="acceso-field">
+      <label for="acceso-purpose"><!-- ::i18n.acceso.resident.purpose --> *</label>
+      <input
+        id="acceso-purpose"
+        name="purpose"
+        type="text"
+        maxlength="200"
+        required
+      />
+    </div>
+
+    <div class="acceso-field" id="acceso-unit-field">
+      <label for="acceso-unit"><!-- ::i18n.acceso.resident.unit --></label>
+      <select id="acceso-unit" name="unitId"></select>
+    </div>
+
+    <div class="acceso-grid-2">
+      <div class="acceso-field">
+        <label for="acceso-visitor-phone"><!-- ::i18n.acceso.resident.phone --></label>
+        <input
+          id="acceso-visitor-phone"
+          name="visitorPhone"
+          type="tel"
+          maxlength="30"
+          inputmode="tel"
+          autocomplete="tel"
+        />
+      </div>
+      <div class="acceso-field">
+        <label for="acceso-visitor-count"><!-- ::i18n.acceso.resident.count --></label>
+        <input
+          id="acceso-visitor-count"
+          name="visitorCount"
+          type="number"
+          min="1"
+          max="50"
+          value="1"
+        />
+      </div>
+    </div>
+
+    <div class="acceso-grid-2">
+      <div class="acceso-field">
+        <label for="acceso-id-type"><!-- ::i18n.acceso.resident.idType --></label>
+        <select id="acceso-id-type" name="visitorIdType">
+          <option value=""><!-- ::i18n.acceso.resident.noDocument --></option>
+          <option value="cedula"><!-- ::i18n.acceso.resident.cedula --></option>
+          <option value="pasaporte"><!-- ::i18n.acceso.resident.pasaporte --></option>
+          <option value="otro"><!-- ::i18n.acceso.resident.otro --></option>
+        </select>
+      </div>
+      <div class="acceso-field">
+        <label for="acceso-id-number"><!-- ::i18n.acceso.resident.idNumber --></label>
+        <input id="acceso-id-number" name="visitorIdNumber" type="text" maxlength="40" />
+      </div>
+    </div>
+
+    <div class="acceso-grid-2">
+      <div class="acceso-field">
+        <label for="acceso-plate"><!-- ::i18n.acceso.resident.plate --></label>
+        <input id="acceso-plate" name="vehiclePlate" type="text" maxlength="20" />
+      </div>
+      <div class="acceso-field">
+        <label for="acceso-expiry"><!-- ::i18n.acceso.resident.expiry --></label>
+        <select id="acceso-expiry" name="expiresInHours">
+          <option value="12"><!-- ::i18n.acceso.resident.hours12 --></option>
+          <option value="24" selected><!-- ::i18n.acceso.resident.hours24 --></option>
+        </select>
+      </div>
+    </div>
+
+    <div class="acceso-field">
+      <label for="acceso-notes"><!-- ::i18n.acceso.resident.notes --></label>
+      <input id="acceso-notes" name="notes" type="text" maxlength="200" />
+    </div>
+
+    <div class="acceso-field">
+      <label for="acceso-frequent"><!-- ::i18n.acceso.resident.frequent --></label>
+      <div class="acceso-inline">
+        <select id="acceso-frequent">
+          <option value=""><!-- ::i18n.acceso.resident.choose --></option>
+        </select>
+        <button type="button" class="acceso-btn acceso-btn-ghost hidden" id="acceso-remove-frequent">
+          <!-- ::i18n.acceso.resident.remove -->
+        </button>
+      </div>
+    </div>
+
+    <p class="acceso-error hidden" id="acceso-form-error"></p>
+
+    <div class="acceso-form-actions">
+      <button type="button" class="acceso-btn acceso-btn-ghost" id="acceso-cancel-form">
+        <!-- ::i18n.acceso.resident.cancel -->
+      </button>
+      <button type="submit" class="acceso-btn acceso-btn-primary" id="acceso-submit">
+        <!-- ::i18n.acceso.resident.create -->
+      </button>
+    </div>
+  </form>
+
+  <div class="acceso-card acceso-created hidden" id="acceso-created">
+    <h2 class="acceso-card-title"><!-- ::i18n.acceso.resident.createdTitle --></h2>
+    <p class="acceso-created-visitor" id="acceso-created-visitor"></p>
+    <div class="acceso-qr-wrap">
+      <canvas id="acceso-qr-canvas" width="240" height="240"></canvas>
+    </div>
+    <p class="acceso-qr-hint"><!-- ::i18n.acceso.resident.qrHint --></p>
+    <p class="acceso-qr-fallback hidden" id="acceso-qr-fallback"></p>
+    <div class="acceso-form-actions">
+      <button type="button" class="acceso-btn acceso-btn-ghost" id="acceso-copy-code">
+        <!-- ::i18n.acceso.resident.copyCode -->
+      </button>
+      <button type="button" class="acceso-btn acceso-btn-primary" id="acceso-share">
+        <!-- ::i18n.acceso.resident.share -->
+      </button>
+    </div>
+  </div>
+
+  <h2 class="acceso-section-title"><!-- ::i18n.acceso.resident.myPasses --></h2>
+  <div class="acceso-list" id="acceso-list">
+    <p class="acceso-placeholder"><!-- ::i18n.acceso.resident.loading --></p>
+  </div>
+  <div class="acceso-card acceso-empty hidden" id="acceso-empty">
+    <p class="acceso-placeholder"><!-- ::i18n.acceso.resident.empty --></p>
+  </div>
+</section>

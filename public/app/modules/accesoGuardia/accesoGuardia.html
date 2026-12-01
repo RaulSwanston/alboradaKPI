@@ -1,0 +1,65 @@
+<section class="acceso-wrapper acceso-guardia-wrapper">
+  <header class="acceso-header">
+    <div class="acceso-header-left">
+      <div>
+        <h1 class="acceso-title"><!-- ::i18n.acceso.guard.title --></h1>
+        <p class="acceso-subtitle"><!-- ::i18n.acceso.guard.subtitle --></p>
+      </div>
+    </div>
+  </header>
+
+  <div class="acceso-card guardia-scan-card">
+    <button type="button" class="guardia-scan-btn" id="guardia-scan">
+      <span class="guardia-scan-icon" data-icon="camera"></span>
+      <span><!-- ::i18n.acceso.guard.scanButton --></span>
+    </button>
+    <p class="guardia-scan-hint"><!-- ::i18n.acceso.guard.scanHint --></p>
+    <button type="button" class="acceso-btn acceso-btn-ghost" id="guardia-manual-toggle">
+      <span class="acceso-btn-icon" data-icon="qr-code"></span>
+      <span><!-- ::i18n.acceso.guard.manualToggle --></span>
+    </button>
+  </div>
+
+  <form id="guardia-manual-form" class="acceso-card guardia-manual hidden" novalidate>
+    <label for="guardia-manual-input"><!-- ::i18n.acceso.guard.manualLabel --></label>
+    <div class="guardia-manual-row">
+      <input
+        id="guardia-manual-input"
+        name="code"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
+      <button type="submit" class="acceso-btn acceso-btn-primary">
+        <!-- ::i18n.acceso.guard.manualSubmit -->
+      </button>
+    </div>
+  </form>
+
+  <p class="acceso-error hidden" id="guardia-error"></p>
+
+  <div class="guardia-camera hidden" id="guardia-camera">
+    <div class="guardia-camera-frame">
+      <video id="guardia-video" playsinline muted></video>
+      <div class="guardia-camera-guide" aria-hidden="true"></div>
+    </div>
+    <div class="guardia-camera-actions">
+      <p class="guardia-camera-status" id="guardia-camera-status">
+        <!-- ::i18n.acceso.guard.cameraStarting -->
+      </p>
+      <button type="button" class="acceso-btn acceso-btn-ghost" id="guardia-camera-close">
+        <!-- ::i18n.acceso.guard.cameraClose -->
+      </button>
+    </div>
+    <canvas id="guardia-canvas" class="hidden"></canvas>
+  </div>
+
+  <div class="guardia-result hidden" id="guardia-result"></div>
+
+  <h2 class="acceso-section-title"><!-- ::i18n.acceso.guard.todayTitle --></h2>
+  <div class="guardia-history" id="guardia-history">
+    <p class="acceso-placeholder"><!-- ::i18n.acceso.guard.loading --></p>
+  </div>
+</section>

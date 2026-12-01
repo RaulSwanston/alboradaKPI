@@ -1,6 +1,6 @@
 import { Router } from './app/core/router.js'; // Importa la CLASE Router
 import { logMiddleware } from './app/middleware/log.middleware.js'; // Importa nuestro primer middleware
-import { sessionGuard, adminGuard } from './app/middleware/auth.js';
+import { sessionGuard, adminGuard, accessGuard } from './app/middleware/auth.js';
 
 // --- Definición de Rutas ---
 // Se definen las rutas utilizando el nuevo formato para Mosaic, relativo a /app/views.
@@ -31,6 +31,9 @@ router
   // formulario y podia guardar con la API key del condominio.
   .get('/dashboard/transactions/:id', 'dashboard/transactions-detail', [sessionGuard, adminGuard])
   .get('/dashboard/notifications', 'dashboard/notifications', [sessionGuard])
+  // Acceso (visitas con QR): una sola ruta; accessGuard decide el módulo
+  // (residente o guardia) según el rol y lo carga vía forcedView.
+  .get('/acceso', 'dashboard/acceso-residente', [sessionGuard, accessGuard])
   .get('/dashboard/events', 'dashboard/events', [sessionGuard])
   .get('/dashboard/providers', 'dashboard/providers', [sessionGuard])
   .get('/residents', 'dashboard/residents', [sessionGuard])

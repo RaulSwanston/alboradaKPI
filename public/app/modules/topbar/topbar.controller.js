@@ -31,6 +31,8 @@ export default async function topbarController(contexto) {
       propertyElement.textContent = contexto.data.property.name;
     } else if (isAdmin) {
       propertyElement.textContent = t('roles.admin') || 'Administrador';
+    } else if (permissions.isSecurity) {
+      propertyElement.textContent = t('topbar.security') || 'Seguridad';
     } else {
       propertyElement.textContent = t('roles.resident') || 'Residente';
     }
