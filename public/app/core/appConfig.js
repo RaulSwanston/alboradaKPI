@@ -431,11 +431,11 @@ export const appConfig = {
   // 9. Acciones Rápidas
   quickActions: [
     { id: "estado-cuenta", labelKey: "quickActions.estadoCuenta", path: "/dashboard/estado-cuenta", icon: "wallet", roles: ["admin", "resident"] },
+    { id: "acceso", labelKey: "quickActions.acceso", path: "/acceso", icon: "qr-code", roles: ["admin", "resident"] },
     { id: "gastos-generales", labelKey: "quickActions.gastosGenerales", path: "/dashboard/gastos-generales", icon: "chart-bar", roles: ["admin", "resident"] },
     { id: "report-payment", labelKey: "quickActions.reportPayment", path: "/dashboard/payments/report", icon: "megaphone", roles: ["resident"] },
     { id: "approve-payments", labelKey: "quickActions.approvePayments", path: "/dashboard/payments/pending", icon: "wallet", roles: ["admin"] },
     { id: "new-resident", labelKey: "quickActions.newResident", path: "/residents", icon: "user-plus", roles: ["admin"] },
-    { id: "view-requests", labelKey: "quickActions.viewRequests", path: "/dashboard/requests", icon: "file-text", roles: ["admin", "resident"] },
     { id: "app-config", labelKey: "quickActions.appConfig", path: "/dashboard/config", icon: "settings", roles: ["admin"] }
   ]
 };
