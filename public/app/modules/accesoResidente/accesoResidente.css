@@ -49,6 +49,17 @@
   background: #fecaca;
 }
 
+/* Eliminar pase: acción terciaria, no compite con "Anular pase". */
+.acceso-btn-eliminar {
+  color: var(--color-text-secondary);
+}
+
+.acceso-btn-eliminar:hover:not(:disabled) {
+  background: #fff5f5;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
 .acceso-btn-icon {
   display: inline-flex;
   width: 1.1rem;

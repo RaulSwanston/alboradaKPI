@@ -334,7 +334,10 @@
       "errorCreate": "No se pudo crear el pase.",
       "errorLoad": "No se pudieron cargar los pases.",
       "errorCancel": "No se pudo anular el pase.",
-      "errorRenew": "No se pudo renovar el pase."
+      "errorRenew": "No se pudo renovar el pase.",
+      "deletePass": "Eliminar",
+      "confirmDelete": "¿Eliminar el pase de {name}? Se borrará del historial y no se puede deshacer.",
+      "errorDelete": "No se pudo eliminar el pase."
     },
     "guard": {
       "title": "Escanear QR",

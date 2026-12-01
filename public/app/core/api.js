@@ -1147,6 +1147,10 @@ export async function d1CancelAccessVisit(id) {
   return apiSend('POST', `access-visits/${encodeURIComponent(id)}/cancel`, {});
 }
 
+export async function d1DeleteAccessVisit(id) {
+  return apiSend('DELETE', `access-visits/${encodeURIComponent(id)}`);
+}
+
 export async function d1RenewAccessVisit(id, data = {}) {
   const j = await apiSend('POST', `access-visits/${encodeURIComponent(id)}/renew`, data);
   return j.visit ?? null;

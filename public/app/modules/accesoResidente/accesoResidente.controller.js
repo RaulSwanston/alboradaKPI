@@ -1,6 +1,6 @@
 import { t, getCurrentLang } from '../../core/i18n.js';
 import { injectIcons } from '../../utils/icons.js';
-import { d1AccessVisits, d1CreateAccessVisit, d1AccessFrequentVisitors, d1SaveAccessFrequentVisitor, d1DeleteAccessFrequentVisitor, d1CancelAccessVisit, d1RenewAccessVisit } from '../../core/api.js';
+import { d1AccessVisits, d1CreateAccessVisit, d1AccessFrequentVisitors, d1SaveAccessFrequentVisitor, d1DeleteAccessFrequentVisitor, d1CancelAccessVisit, d1RenewAccessVisit, d1DeleteAccessVisit } from '../../core/api.js';
 
 const QR_LIB_URL = '/src/libs/qrcode/qrcode.min.js';
 let qrLibPromise = null;
@@ -241,6 +241,10 @@ export default async function accesoResidenteController(contexto) {
             ${canViewQr ? `<button type="button" class="acceso-btn acceso-btn-ghost" data-action="qr" data-id="${escapeHtml(visit.id)}">${escapeHtml(t('acceso.resident.viewQr'))}</button>` : ''}
             ${canCancel ? `<button type="button" class="acceso-btn acceso-btn-danger" data-action="cancel" data-id="${escapeHtml(visit.id)}">${escapeHtml(t('acceso.resident.cancelPass'))}</button>` : ''}
             ${canRenew ? `<button type="button" class="acceso-btn acceso-btn-primary" data-action="renew" data-id="${escapeHtml(visit.id)}">${escapeHtml(t('acceso.resident.renew'))}</button>` : ''}
+            <button type="button" class="acceso-btn acceso-btn-ghost acceso-btn-eliminar" data-action="delete" data-id="${escapeHtml(visit.id)}" title="${escapeHtml(t('acceso.resident.deletePass'))}">
+              <span class="acceso-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></span>
+              <span>${escapeHtml(t('acceso.resident.deletePass'))}</span>
+            </button>
           </div>
         </article>
       `;
@@ -451,6 +455,21 @@ export default async function accesoResidenteController(contexto) {
         renderList();
       } catch (error) {
         window.alert(error?.message || t('acceso.resident.errorCancel'));
+        button.disabled = false;
+      }
+      return;
+    }
+
+    if (action === 'delete') {
+      if (!window.confirm(t('acceso.resident.confirmDelete', { name: visit.visitorName }))) return;
+      button.disabled = true;
+      try {
+        await d1DeleteAccessVisit(id);
+        const index = visits.findIndex((item) => item.id === id);
+        if (index >= 0) visits.splice(index, 1);
+        renderList();
+      } catch (error) {
+        window.alert(error?.message || t('acceso.resident.errorDelete'));
         button.disabled = false;
       }
       return;

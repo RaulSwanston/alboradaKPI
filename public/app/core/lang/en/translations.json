@@ -642,7 +642,10 @@
       "errorCreate": "The pass could not be created.",
       "errorLoad": "The passes could not be loaded.",
       "errorCancel": "The pass could not be cancelled.",
-      "errorRenew": "The pass could not be renewed."
+      "errorRenew": "The pass could not be renewed.",
+      "deletePass": "Delete",
+      "confirmDelete": "Delete the pass for {name}? It will be removed from the history and cannot be undone.",
+      "errorDelete": "The pass could not be deleted."
     },
     "guard": {
       "title": "Scan QR",
