@@ -4,6 +4,7 @@ import { isD1, d1PendingCounts } from '../../core/api.js';
 import { getInternalPath, getFriendlyPath, t } from '../../core/i18n.js';
 import { getAuthObjectURL } from '../../core/r2.js';
 import { injectIcons } from '../../utils/icons.js';
+import { isModuleAllowed, moduleForPath } from '../../core/accessControl.js';
 
 export default async function navigator(contexto) {
   console.log("Ejecutando inicialización del 'navigator' dinámico.");
@@ -101,6 +102,7 @@ export default async function navigator(contexto) {
   const renderMenu = async () => {
     const sidebarConfig = config.navigation?.sidebar || [];
     const userRole = permissions.role;
+    const accessControl = config.accessControl;
 
     let html = '';
 
@@ -108,11 +110,25 @@ export default async function navigator(contexto) {
       // Verificar si el rol del usuario tiene permiso para este grupo
       if (group.roles && !group.roles.includes(userRole) && !permissions.isAdmin) return;
 
-      const hasItems = group.items && group.items.length > 0;
-      
+      // Filtrar los ítems por la matriz de módulos. Los grupos contenedores
+      // (con ítems) no se ocultan por su propia ruta; se ocultan si quedan
+      // vacíos, para no perder submenús como "Acceso".
+      const items = (group.items || []).filter(item => {
+        if (item.roles && !item.roles.includes(userRole) && !permissions.isAdmin) return false;
+        return isModuleAllowed(accessControl, userRole, moduleForPath(item.path));
+      });
+
+      const hasItems = items.length > 0;
+      const groupModuleAllowed = isModuleAllowed(accessControl, userRole, moduleForPath(group.path));
+      if (!hasItems && !groupModuleAllowed) return;
+      if ((group.items || []).length > 0 && !hasItems) return;
+      // Si la ruta del grupo no es visible pero sí un submenú (p. ej. Seguridad
+      // dentro de Servicios), el encabezado lleva al primer ítem permitido.
+      const groupPath = groupModuleAllowed ? group.path : items[0].path;
+
       html += `
         <li class="menu-divider" id="${group.id}">
-          <a href="${getFriendlyPath(group.path)}" data-view="dashboard">
+          <a href="${getFriendlyPath(groupPath)}" data-view="dashboard">
             <div class="icon-slot" data-icon="${group.icon}"></div>
             <span>${t(group.labelKey)}</span>
           </a>
@@ -121,9 +137,7 @@ export default async function navigator(contexto) {
 
       if (hasItems) {
         html += `<div class="dropdown">`;
-        group.items.forEach(item => {
-          if (item.roles && !item.roles.includes(userRole) && !permissions.isAdmin) return;
-
+        items.forEach(item => {
           html += `
             <li class="menu-item">
               <a href="${getFriendlyPath(item.path)}" data-view="dashboard">

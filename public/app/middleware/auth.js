@@ -64,7 +64,17 @@ export const sessionGuard = async (contexto) => {
   const idTokenResult = await user.getIdTokenResult();
   let profile;
   if (isD1()) {
-    profile = await d1GetUserSession(user);
+    try {
+      profile = await d1GetUserSession(user);
+    } catch (error) {
+      if (error?.code === 'ACCOUNT_ACCESS_DISABLED') {
+        await signOut(auth);
+        localStorage.removeItem('gph_app_config');
+        window.location.href = '/login?reason=access_disabled';
+        return false;
+      }
+      throw error;
+    }
   } else {
     const userDocRef = doc(db, "users", user.uid);
     let userDoc = await getDoc(userDocRef);
@@ -78,10 +88,18 @@ export const sessionGuard = async (contexto) => {
     profile = userDoc.data();
   }
 
-  // 2. Construir Ficha de Identidad (Permissions)
+  // 2. Construir ficha de identidad con roles de plataforma y membresía separados.
   contexto.data.user = user;
-  // Rol: fuente única de verdad = custom claim (admin). Fallback al doc de Firestore.
-  const isAdmin = !!idTokenResult.claims.admin;
+  // En Firestore legacy no había separación de ámbitos: `role: admin` era el
+  // único indicador. En D1 manda el claim o `platform_roles`.
+  const legacyFirestoreAdmin = !isD1() && profile.role === 'admin';
+  const isPlatformAdmin = profile.platformAdminDenied !== true
+    && (!!idTokenResult.claims.admin || profile.platformRole === 'admin' || legacyFirestoreAdmin);
+  const isCondominiumAdmin = profile.membershipStatus === 'active'
+    && ['owner', 'admin'].includes(profile.membershipRole);
+  // `isAdmin` es la capacidad de administrar el negocio (plataforma o
+  // condominio). `isPlatformAdmin` queda separado para los controles globales.
+  const isAdmin = isPlatformAdmin || isCondominiumAdmin;
   const effectiveRole = isAdmin ? 'admin' : (profile.role || 'pending');
 
   contexto.data.userProfile = {
@@ -95,6 +113,8 @@ export const sessionGuard = async (contexto) => {
     isEmailVerified: user.emailVerified,
     isActive: profile.isActive === true,
     isAdmin,
+    isPlatformAdmin,
+    isCondominiumAdmin,
     isResident: (profile.propertyIds && profile.propertyIds.length > 0),
     isSecurity: effectiveRole === 'security',
     role: effectiveRole,
@@ -136,6 +156,12 @@ export const sessionGuard = async (contexto) => {
   // --- Caso B: Redirección Inteligente por Rol / Estado ---
   // Si está verificado pero NO es admin y NO tiene propiedad asignada, su lugar es 'Perfil'
   else if (!contexto.data.permissions.isAdmin && !contexto.data.permissions.isResident) {
+    // El guardia de seguridad aterriza en su escáner de QR, no en el perfil.
+    if (contexto.data.permissions.isSecurity && path.startsWith('/dashboard/') && !path.startsWith('/dashboard/profile')) {
+      console.log("Guardia de seguridad: redirigiendo a /acceso.");
+      window.location.href = '/acceso';
+      return false;
+    }
     // Si intenta entrar a cualquier ruta del dashboard financiero, lo mandamos al Perfil
     if (path.startsWith('/dashboard/resumen') || path.startsWith('/dashboard/transactions')) {
       console.log("Usuario sin propiedad asignada. Redirigiendo a Perfil.");
@@ -170,6 +196,9 @@ export async function initSessionUI(contexto) {
 
   document.querySelectorAll('[data-role-required="admin"]')
     .forEach(el => el.classList.toggle('hidden', !permissions.isAdmin));
+  const canManageConfig = permissions.isPlatformAdmin === true || permissions.isCondominiumAdmin === true;
+  document.querySelectorAll('[data-role-required="config-admin"]')
+    .forEach(el => el.classList.toggle('hidden', !canManageConfig));
   
   document.querySelectorAll('[data-role-required="resident"]')
     .forEach(el => el.classList.toggle('hidden', !permissions.isResident));
@@ -190,6 +219,17 @@ export const adminGuard = (contexto) => {
   if (!isAdmin) {
     console.warn("Acceso denegado: se requiere rol admin.");
     window.location.href = '/dashboard/resumen';
+    return false;
+  }
+  return true;
+};
+
+export const configManagerGuard = (contexto) => {
+  const permissions = contexto?.data?.permissions;
+  const canManageConfig = permissions?.isPlatformAdmin === true || permissions?.isCondominiumAdmin === true;
+  if (!canManageConfig) {
+    console.warn('Acceso denegado: se requiere administración del condominio o de plataforma.');
+    window.location.href = permissions?.isResident ? '/dashboard/resumen' : '/dashboard/profile';
     return false;
   }
   return true;

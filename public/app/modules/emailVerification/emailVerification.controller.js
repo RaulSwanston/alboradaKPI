@@ -1,5 +1,4 @@
 import { reload, sendEmailVerification } from '../../core/firebase.js';
-import User from '../../models/User.js';
 
 /**
  * Controlador para el módulo de verificación de email.
@@ -9,7 +8,6 @@ import User from '../../models/User.js';
  */
 export default async function emailVerificationController(contexto) {
   const user = contexto.data.user;
-  const profile = contexto.data.userProfile;
   
   if (!user) {
     console.error("No se encontró usuario en el contexto.");
@@ -57,15 +55,8 @@ export default async function emailVerificationController(contexto) {
       
       if (user.emailVerified) {
         console.log("¡Email verificado con éxito!");
-        
-        // Transición de Rol: De 'pending' a 'guest' en Firestore mediante modelo
-        if (profile && profile.role === 'pending') {
-          console.log("Actualizando rol a 'guest'...");
-          await User.updateRole(user.uid, 'guest');
-        }
-
-        console.log("Redirigiendo...");
-        window.location.href = '/dashboard/resumen';
+        console.log("El vínculo con el condominio debe aprobarse por separado.");
+        window.location.href = '/dashboard/profile';
       } else {
         alert("El correo aún no ha sido verificado. Por favor, revisa tu bandeja de entrada.");
         refreshBtn.disabled = false;

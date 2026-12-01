@@ -290,6 +290,7 @@
 
 .user-role-card {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     padding: 1rem 1.5rem;
@@ -347,7 +348,26 @@
 }
 
 .user-role-control {
-    flex: 0 0 220px;
+    flex: 0 1 340px;
+    min-width: 260px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.user-role-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    color: var(--color-text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.user-role-note {
+    color: var(--color-text-secondary);
+    font-size: 0.72rem;
+    font-weight: 400;
 }
 
 .user-role-select {
@@ -365,6 +385,42 @@
 .user-role-select:focus {
     border-color: var(--color-primary);
     background-color: white;
+}
+
+.user-access-control {
+    flex: 0 1 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.user-access-status {
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.user-access-toggle {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--color-gurkha-200);
+    border-radius: 0.75rem;
+    background: white;
+    color: var(--color-text-primary);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.user-access-toggle:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.user-access-toggle:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 .btn-load-more {
@@ -392,10 +448,20 @@
         align-items: flex-start;
         gap: 1rem;
     }
-    .user-role-control { width: 100%; }
+    .user-role-control { width: 100%; min-width: 0; flex-basis: auto; }
+    .user-access-control { width: 100%; flex-basis: auto; }
 }
 
 /* --- Professional Toggle Switch --- */
+.config-toggle-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
 .toggle-switch {
     position: relative;
     display: inline-block;

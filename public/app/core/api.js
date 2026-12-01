@@ -17,6 +17,7 @@
 import { R2_BASE_URL } from './r2.js';
 import { INCOME_TYPE_IDS } from './incomeTypes.js';
 import { authHeaders } from './authToken.js';
+import { appConfig as defaultAppConfig } from './appConfig.js';
 
 const PROPERTY_ID = () => window.GPH_PROPERTY_ID || 'residencial-alborada';
 
@@ -54,17 +55,25 @@ export function isD1() {
   return true;
 }
 
+/**
+ * Error de API con el código del Worker adjunto, para que la UI pueda
+ * distinguir, por ejemplo, una cuenta desactivada de un fallo de red.
+ */
+function apiError(res, body, fallback) {
+  const error = new Error(body?.error || fallback || `D1 ${res.status}`);
+  error.status = res.status;
+  if (body?.code) error.code = body.code;
+  return error;
+}
+
 async function apiGet(path) {
   const res = await fetch(`${apiBase()}/${path}`, {
     headers: await authHeaders()
   });
   if (!res.ok) {
-    let msg = `D1 ${res.status}`;
-    try {
-      const j = await res.json();
-      if (j?.error) msg = j.error;
-    } catch { /* sin cuerpo JSON */ }
-    throw new Error(msg);
+    let body = null;
+    try { body = await res.json(); } catch { /* sin cuerpo JSON */ }
+    throw apiError(res, body);
   }
   return res.json();
 }
@@ -76,16 +85,16 @@ async function apiSend(method, path, body) {
     body: body == null ? undefined : JSON.stringify(body)
   });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j?.error || `D1 ${res.status}`);
+  if (!res.ok) throw apiError(res, j);
   return j;
 }
 
 async function apiGetRoot(path) {
   const res = await fetch(`${apiRoot()}/${path}`, { headers: await authHeaders() });
   if (!res.ok) {
-    let msg = `D1 ${res.status}`;
-    try { const j = await res.json(); if (j?.error) msg = j.error; } catch { /* sin cuerpo */ }
-    throw new Error(msg);
+    let body = null;
+    try { body = await res.json(); } catch { /* sin cuerpo */ }
+    throw apiError(res, body);
   }
   return res.json();
 }
@@ -97,7 +106,7 @@ async function apiSendRoot(method, path, body) {
     body: body == null ? undefined : JSON.stringify(body)
   });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j?.error || `D1 ${res.status}`);
+  if (!res.ok) throw apiError(res, j);
   return j;
 }
 
@@ -950,6 +959,33 @@ function settingsToAppConfig(s) {
     adminSignatureUid: s.admin_signature_uid ?? '',
     adminSignatureEmail: s.admin_signature_email ?? ''
   };
+  let accessControl = s.access_control;
+  if (typeof accessControl === 'string') {
+    try { accessControl = JSON.parse(accessControl); } catch { accessControl = null; }
+  }
+  if (
+    accessControl
+    && typeof accessControl === 'object'
+    && !Array.isArray(accessControl)
+    && Array.isArray(accessControl.roleList)
+    && accessControl.roles
+    && typeof accessControl.roles === 'object'
+    && !Array.isArray(accessControl.roles)
+  ) {
+    // Fusiona con la matriz local para que una configuración guardada antes
+    // de existir `modules`/`enforce` no pierda los valores por defecto.
+    const base = defaultAppConfig.accessControl;
+    obj.accessControl = {
+      ...base,
+      ...accessControl,
+      roleList: (accessControl.roleList.length > 0 ? accessControl.roleList : base.roleList)
+        .filter((role) => !(role?.isSystem && role.id === 'provider')),
+      modules: Array.isArray(accessControl.modules) && accessControl.modules.length > 0
+        ? accessControl.modules
+        : base.modules,
+      roles: { ...base.roles, ...accessControl.roles }
+    };
+  }
   // Solo incluir moduleRegistry si D1 tiene datos reales. Un objeto vacío o null
   // sobrescribiría el default local en la fusión de auth.js.
   if (s.module_registry && typeof s.module_registry === 'object' && Object.keys(s.module_registry).length > 0) {
@@ -972,7 +1008,8 @@ function appConfigToSettings(c) {
     adminSignatureUrl: c?.receipts?.adminSignatureUrl ?? c?.adminSignatureUrl,
     adminSignatureUid: c?.adminSignatureUid ?? c?.receipts?.adminSignatureUid,
     adminSignatureEmail: c?.adminSignatureEmail ?? c?.receipts?.adminSignatureEmail,
-    moduleRegistry: c?.moduleRegistry
+    moduleRegistry: c?.moduleRegistry,
+    accessControl: c?.accessControl
   };
 }
 
@@ -1007,7 +1044,7 @@ export async function d1GetUserSession(user) {
     })
   });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j?.error || `D1 ${res.status}`);
+  if (!res.ok) throw apiError(res, j);
   return j.profile;
 }
 
@@ -1016,9 +1053,30 @@ export async function d1GetUserProfile(uid) {
   const j = await apiGetRoot(`users/${encodeURIComponent(uid)}`);
   return j.user ?? null;
 }
+export async function d1QueryUsers({ role = 'all', roleScope = 'effective', searchTerm = '', pageSize = 25, cursor = null } = {}) {
+  const params = new URLSearchParams({ limit: String(pageSize) });
+  if (role !== 'all') params.set('role', role);
+  if (roleScope !== 'effective') params.set('scope', roleScope);
+  if (searchTerm) params.set('search', searchTerm);
+  if (cursor) params.set('cursor', cursor);
+  const j = await apiGetRoot(`users?${params.toString()}`);
+  return {
+    users: j.users ?? [],
+    hasMore: Boolean(j.hasMore),
+    nextCursor: j.nextCursor ?? null
+  };
+}
 export async function d1ListUsers() {
-  const j = await apiGetRoot('users');
-  return j.users ?? [];
+  const users = [];
+  let cursor = null;
+  while (true) {
+    const page = await d1QueryUsers({ pageSize: 100, cursor });
+    users.push(...page.users);
+    if (!page.hasMore) break;
+    if (!page.nextCursor) throw new Error('El directorio indicó más páginas sin cursor.');
+    cursor = page.nextCursor;
+  }
+  return users;
 }
 export async function d1UpdateUserProfile(uid, data) {
   return apiSendRoot('PATCH', `users/${encodeURIComponent(uid)}`, {
@@ -1027,8 +1085,16 @@ export async function d1UpdateUserProfile(uid, data) {
     phone: data.phone ?? data.mobile ?? data.phoneNumber
   });
 }
-export async function d1UpdateUserRole(uid, role) {
-  return apiSendRoot('PATCH', `users/${encodeURIComponent(uid)}/role`, { role });
+export async function d1UpdateMembershipRole(uid, role) {
+  return apiSendRoot('PATCH', `users/${encodeURIComponent(uid)}/membership-role`, { role });
+}
+export async function d1UpdatePlatformRole(uid, role) {
+  const path = `users/${encodeURIComponent(uid)}/platform-role`;
+  if (role == null) return apiSendRoot('DELETE', path, null);
+  return apiSendRoot('PATCH', path, { role });
+}
+export async function d1SetUserAccess(uid, enabled) {
+  return apiSendRoot('PATCH', `users/${encodeURIComponent(uid)}/access`, { enabled });
 }
 
 /* Conteos pendientes para el badge del navigator (polling, sin onSnapshot) */

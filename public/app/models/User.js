@@ -1,5 +1,5 @@
 import { db, collection, getCountFromServer, query, where, doc, getDoc, setDoc, getDocs, orderBy, limit, startAfter, updateDoc } from "../core/firebase.js";
-import { isD1, d1GetUserProfile, d1ListUsers, d1UpdateUserProfile, d1UpdateUserRole } from "../core/api.js";
+import { isD1, d1GetUserProfile, d1ListUsers, d1QueryUsers, d1UpdateUserProfile, d1UpdateMembershipRole, d1UpdatePlatformRole, d1SetUserAccess } from "../core/api.js";
 
 /**
  * La clase User gestiona la interacción con la colección 'users' en Firestore.
@@ -54,16 +54,17 @@ export default class User {
    * Obtiene usuarios con filtros de rol, búsqueda y paginación.
    * @param {Object} options - { role, searchTerm, pageSize, lastDoc }
    */
-  static async queryUsers({ role = 'all', searchTerm = '', pageSize = 10, lastDoc = null } = {}) {
+  static async queryUsers({ role = 'all', roleScope = 'effective', searchTerm = '', pageSize = 10, lastDoc = null } = {}) {
     if (isD1()) {
       try {
-        const term = (searchTerm || '').toLowerCase();
-        const all = (await d1ListUsers()).filter((u) => {
-          if (role !== 'all' && u.role !== role) return false;
-          if (term && !(String(u.displayName || '').toLowerCase().includes(term) || String(u.email || '').toLowerCase().includes(term))) return false;
-          return true;
-        });
-        return { users: all.slice(0, pageSize), lastDoc: null, size: all.length };
+        const page = await d1QueryUsers({ role, roleScope, searchTerm, pageSize, cursor: lastDoc });
+        return {
+          users: page.users,
+          lastDoc: page.nextCursor,
+          nextCursor: page.nextCursor,
+          size: page.users.length,
+          hasMore: page.hasMore
+        };
       } catch (error) {
         console.error("[User] Error D1 en queryUsers:", error);
         throw error;
@@ -71,15 +72,17 @@ export default class User {
     }
     try {
       const usersRef = collection(db, "users");
-      const constraints = [orderBy("email"), limit(pageSize)];
+      const size = Math.max(1, Number(pageSize) || 10);
+      const constraints = [orderBy("email"), limit(size + 1)];
       
       if (role !== 'all') constraints.unshift(where("role", "==", role));
       if (lastDoc) constraints.push(startAfter(lastDoc));
 
       const snapshot = await getDocs(query(usersRef, ...constraints));
       const users = [];
+      const pageDocs = snapshot.docs.slice(0, size);
       
-      snapshot.forEach(doc => {
+      pageDocs.forEach(doc => {
         const data = doc.data();
         if (searchTerm) {
           const matches = (data.displayName || '').toLowerCase().includes(searchTerm) || 
@@ -92,8 +95,9 @@ export default class User {
 
       return {
         users,
-        lastDoc: snapshot.docs[snapshot.docs.length - 1],
-        size: snapshot.size
+        lastDoc: pageDocs[pageDocs.length - 1] || null,
+        size: pageDocs.length,
+        hasMore: snapshot.size > size
       };
     } catch (error) {
       console.error("[User] Error en queryUsers:", error);
@@ -124,24 +128,31 @@ export default class User {
     }
   }
 
-  /**
-   * Actualiza el rol de un usuario.
-   * @param {string} uid 
-   * @param {string} newRole 
-   */
-  static async updateRole(uid, newRole) {
+  static async updateMembershipRole(uid, role) {
     if (isD1()) {
-      try { await d1UpdateUserRole(uid, newRole); return true; }
-      catch (error) { console.error(`[User] Error D1 al actualizar rol de ${uid}:`, error); throw error; }
+      try { await d1UpdateMembershipRole(uid, role); return true; }
+      catch (error) { console.error(`[User] Error D1 al actualizar rol de membresía de ${uid}:`, error); throw error; }
     }
     try {
       const userRef = doc(db, "users", uid);
-      await updateDoc(userRef, { role: newRole });
+      await updateDoc(userRef, { role });
       return true;
     } catch (error) {
-      console.error(`[User] Error al actualizar rol de ${uid}:`, error);
+      console.error(`[User] Error al actualizar rol de membresía de ${uid}:`, error);
       throw error;
     }
+  }
+
+  static async updatePlatformRole(uid, role) {
+    if (!isD1()) throw new Error('La asignación de roles de plataforma requiere el backend D1.');
+    try { await d1UpdatePlatformRole(uid, role); return true; }
+    catch (error) { console.error(`[User] Error D1 al actualizar rol de plataforma de ${uid}:`, error); throw error; }
+  }
+
+  static async setAccessEnabled(uid, enabled) {
+    if (!isD1()) throw new Error('La gestión de acceso requiere el backend D1.');
+    try { return await d1SetUserAccess(uid, enabled); }
+    catch (error) { console.error(`[User] Error D1 al cambiar acceso de ${uid}:`, error); throw error; }
   }
 
   /**

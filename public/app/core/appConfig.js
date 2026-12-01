@@ -1,7 +1,7 @@
 /**
  * @file appConfig.js
- * @description Configuración centralizada de la aplicación. 
- * Actúa como la fuente de verdad para permisos granulares, roles y comportamiento del sistema.
+ * @description Configuración centralizada de presentación de la aplicación.
+ * La autorización efectiva de operaciones se valida en el Worker.
  */
 
 export const appConfig = {
@@ -237,33 +237,58 @@ export const appConfig = {
     }
   },
 
-  // 2. Control de Acceso (RBAC)
+  // 2. Matriz de visibilidad de módulos de la SPA (no autoriza operaciones backend)
+  // `enforce: false` la deja solo como referencia; con `true` RenderView,
+  // navigator y quickActions ocultan los módulos no permitidos por rol.
   accessControl: {
-    // Roles del sistema (Protegidos) y personalizados.
+    enforce: true,
+    // Módulos visuales que la matriz puede mostrar/ocultar.
+    modules: [
+      "financialSummary", "generalExpenses", "transactions", "calendar",
+      "properties", "profile", "services", "residents", "providers",
+      "notificationsFeed", "paymentReport", "paymentHistory", "paymentApproval",
+      "acceso", "configManager", "navigator", "topbar", "breadcrumbs",
+      "hero", "quickActions", "recentActivity", "apexCharts", "docs"
+    ],
+    // Roles visuales de la SPA. `owner` se presenta como admin (ver auth.js).
     roleList: [
       { id: "admin", label: "Administrador", isSystem: true },
       { id: "resident", label: "Residente", isSystem: true },
-      { id: "provider", label: "Proveedor", isSystem: true },
+      { id: "security", label: "Seguridad", isSystem: true },
       { id: "guest", label: "Visitante", isSystem: true },
-      { id: "pending", label: "Pendiente", isSystem: true }
+      { id: "pending", label: "Pendiente", isSystem: true },
+      { id: "support", label: "Soporte de plataforma", isSystem: true }
     ],
     // Definiciones de permisos por rol
     roles: {
       admin: {
         allowedModules: ["*"],
         // Permisos granulares: 'modulo:capacidad'
-        capabilities: ["*"] 
+        capabilities: ["*"]
       },
       resident: {
-        allowedModules: ["financialSummary", "recentActivity", "navigator", "topbar", "paymentReport", "paymentHistory", "services", "breadcrumbs"],
+        allowedModules: [
+          "financialSummary", "generalExpenses", "transactions", "calendar",
+          "profile", "services", "notificationsFeed", "paymentReport",
+          "paymentHistory", "acceso", "quickActions", "recentActivity",
+          "apexCharts", "navigator", "topbar", "breadcrumbs"
+        ],
         capabilities: ["residents.edit_profile", "services.view_all"]
       },
+      security: {
+        allowedModules: ["navigator", "topbar", "breadcrumbs", "acceso", "profile"],
+        capabilities: []
+      },
       guest: {
-        allowedModules: ["hero", "services", "navigator", "topbar", "breadcrumbs"],
+        allowedModules: ["hero", "services", "navigator", "topbar", "breadcrumbs", "acceso", "profile", "notificationsFeed"],
         capabilities: ["services.view_all"]
       },
       pending: {
-        allowedModules: ["navigator", "topbar", "breadcrumbs"],
+        allowedModules: ["navigator", "topbar", "breadcrumbs", "profile"],
+        capabilities: []
+      },
+      support: {
+        allowedModules: ["navigator", "topbar", "breadcrumbs", "profile", "docs"],
         capabilities: []
       }
     }

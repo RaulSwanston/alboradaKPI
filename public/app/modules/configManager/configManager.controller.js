@@ -7,27 +7,63 @@
 
 import { appConfig } from '../../core/appConfig.js';
 import { t } from '../../core/i18n.js';
+import { isD1 } from '../../core/api.js';
 import { uploadFileToR2, buildSystemImageKey, getAuthObjectURL, revokeAuthObjectURLs } from '../../core/r2.js';
 import { compressImageFile } from '../../core/imageCompress.js';
 import User from '../../models/User.js';
 import AppConfig from '../../models/AppConfig.js';
 import ExpenseAccount from '../../models/ExpenseAccount.js';
 
+const MEMBERSHIP_ROLE_OPTIONS = [
+    { id: 'owner', labelKey: 'configManager.roles.membershipOwner' },
+    { id: 'admin', labelKey: 'configManager.roles.membershipAdmin' },
+    { id: 'resident', labelKey: 'configManager.roles.membershipResident' },
+    { id: 'guest', labelKey: 'configManager.roles.membershipGuest' },
+    { id: 'security', labelKey: 'configManager.roles.membershipSecurity' }
+];
+
+const PLATFORM_ROLE_OPTIONS = [
+    { id: 'support', labelKey: 'configManager.roles.platformSupport' },
+    { id: 'admin', labelKey: 'configManager.roles.platformAdmin' }
+];
+
+const SYSTEM_ROLE_LABEL_KEYS = {
+    admin: 'configManager.roles.roleAdmin',
+    resident: 'configManager.roles.roleResident',
+    security: 'configManager.roles.roleSecurity',
+    guest: 'configManager.roles.roleGuest',
+    pending: 'configManager.roles.rolePending',
+    support: 'configManager.roles.roleSupport'
+};
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+})[character]);
+
 export default async function configManagerController(contexto) {
     console.log("Iniciando configManager con contexto:", contexto);
 
     let selectedFile = null; 
-    let lastUserDoc = null; // Para paginación Firestore
+    let lastUserDoc = null; // Cursor de D1 o documento de Firestore
+    let userQuerySequence = 0;
     const USERS_PER_PAGE = 5;
     let currentRoleFilter = 'all';
+    let currentRoleScope = 'effective';
     let currentSearchTerm = '';
-    let pendingUserUpdates = {}; // Almacena { uid: newRole } para guardado global
+    let pendingUserUpdates = {}; // Almacena cambios separados por ámbito para guardado global
+    const canManagePlatformRoles = contexto?.data?.userProfile?.platformAdminDenied !== true
+        && contexto?.data?.permissions?.isPlatformAdmin === true;
 
     // --- REFERENCIAS AL DOM ---
     const languageSelect = document.getElementById('config-language');
     const appNameInput = document.getElementById('config-app-name');
     const receiptNextInput = document.getElementById('config-receipt-next');
     const matrixContainer = document.getElementById('roles-matrix-container');
+    const accessControlEnforce = document.getElementById('access-control-enforce');
     const viewSelector = document.getElementById('config-view-selector');
     const cascadeList = document.getElementById('draggable-modules-list');
     const saveBtn = document.getElementById('saveConfigGlobal');
@@ -75,6 +111,22 @@ export default async function configManagerController(contexto) {
     if (!localConfig.branding) localConfig.branding = JSON.parse(JSON.stringify(appConfig.branding));
     if (!localConfig.systemDefaults) localConfig.systemDefaults = JSON.parse(JSON.stringify(appConfig.systemDefaults));
     if (!localConfig.receipts) localConfig.receipts = { adminSignatureUrl: "", adminSignatureUid: "", adminSignatureEmail: "" };
+    if (!localConfig.accessControl || typeof localConfig.accessControl !== 'object') {
+        localConfig.accessControl = JSON.parse(JSON.stringify(appConfig.accessControl));
+    }
+    if (!Array.isArray(localConfig.accessControl.roleList)) {
+        localConfig.accessControl.roleList = JSON.parse(JSON.stringify(appConfig.accessControl.roleList));
+    }
+    // `provider` fue un rol visual heredado que ya no representa una membresía.
+    localConfig.accessControl.roleList = localConfig.accessControl.roleList
+        .filter(role => !(role?.isSystem && role.id === 'provider'));
+    if (!localConfig.accessControl.roles || typeof localConfig.accessControl.roles !== 'object') {
+        localConfig.accessControl.roles = JSON.parse(JSON.stringify(appConfig.accessControl.roles));
+    }
+    delete localConfig.accessControl.roles.provider;
+    if (!Array.isArray(localConfig.accessControl.modules) || localConfig.accessControl.modules.length === 0) {
+        localConfig.accessControl.modules = JSON.parse(JSON.stringify(appConfig.accessControl.modules));
+    }
 
     // --- LÓGICA DE PESTAÑAS (TABS) ---
     const initTabs = () => {
@@ -276,7 +328,13 @@ export default async function configManagerController(contexto) {
         if (!matrixContainer) return;
         const { roleList, roles } = localConfig.accessControl;
         const { moduleRegistry } = localConfig;
-        
+        const moduleKeys = Array.isArray(localConfig.accessControl.modules) && localConfig.accessControl.modules.length
+            ? localConfig.accessControl.modules
+            : Object.keys(moduleRegistry);
+        const roleLabel = (role) => role.isSystem && SYSTEM_ROLE_LABEL_KEYS[role.id]
+            ? t(SYSTEM_ROLE_LABEL_KEYS[role.id])
+            : role.label;
+
         let html = `<table class="matrix-table">
             <thead>
                 <tr>
@@ -284,9 +342,9 @@ export default async function configManagerController(contexto) {
                     ${roleList.map(role => `
                         <th>
                             <div class="role-header-content">
-                                <span>${role.label}</span>
-                                ${role.isSystem ? `<span class="role-badge-system">SISTEMA</span>` : `
-                                    <button class="btn-delete-role" data-id="${role.id}" title="Eliminar Rol">
+                                <span>${escapeHtml(roleLabel(role))}</span>
+                                ${role.isSystem ? `<span class="role-badge-system">${t('configManager.roles.systemBadge')}</span>` : `
+                                    <button class="btn-delete-role" data-id="${escapeHtml(role.id)}" title="${t('configManager.roles.deleteRole')}">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 `}
@@ -297,8 +355,8 @@ export default async function configManagerController(contexto) {
             </thead>
             <tbody>`;
 
-        Object.keys(moduleRegistry).forEach(moduleKey => {
-            const moduleData = moduleRegistry[moduleKey];
+        moduleKeys.forEach(moduleKey => {
+            const moduleData = moduleRegistry[moduleKey] || { capabilities: [] };
             html += `<tr class="module-row" data-module="${moduleKey}">
                 <td><span class="expand-icon">▶</span> <strong>${moduleKey}</strong></td>
                 ${roleList.map(role => {
@@ -354,7 +412,7 @@ export default async function configManagerController(contexto) {
         matrixContainer.querySelectorAll('.btn-delete-role').forEach(btn => {
             btn.onclick = () => {
                 const roleId = btn.dataset.id;
-                if (confirm(`¿Eliminar rol "${roleId}"?`)) {
+                if (confirm(t('configManager.roles.deleteRoleConfirm', { role: roleId }))) {
                     localConfig.accessControl.roleList = localConfig.accessControl.roleList.filter(r => r.id !== roleId);
                     delete localConfig.accessControl.roles[roleId];
                     renderPermissionsMatrix();
@@ -364,12 +422,18 @@ export default async function configManagerController(contexto) {
     };
 
     const initRoleActions = () => {
+        if (accessControlEnforce) {
+            accessControlEnforce.checked = localConfig.accessControl.enforce === true;
+            accessControlEnforce.onchange = (event) => {
+                localConfig.accessControl.enforce = event.target.checked;
+            };
+        }
         const addBtn = document.getElementById('add-role');
         if (addBtn) addBtn.onclick = () => {
-            const name = prompt("Nombre del nuevo rol:");
+            const name = prompt(t('configManager.roles.newRoleName'));
             if (!name) return;
             const id = name.toLowerCase().trim().replace(/\s+/g, '_');
-            if (localConfig.accessControl.roles[id]) return alert("Ya existe.");
+            if (localConfig.accessControl.roles[id]) return alert(t('configManager.roles.roleExists'));
             localConfig.accessControl.roleList.push({ id, label: name, isSystem: false });
             localConfig.accessControl.roles[id] = { allowedModules: [], capabilities: [] };
             renderPermissionsMatrix();
@@ -383,27 +447,52 @@ export default async function configManagerController(contexto) {
         const btnLoadMore = document.getElementById('btn-load-more-users');
         const resultsContainer = document.getElementById('user-list-results');
 
-        if (searchInput) searchInput.placeholder = t('configManager.roles.searchPlaceholder');
+        if (searchInput) {
+            searchInput.placeholder = t('configManager.roles.searchPlaceholder');
+            searchInput.setAttribute('aria-label', t('configManager.roles.searchPlaceholder'));
+        }
+        if (roleFilter) roleFilter.setAttribute('aria-label', t('configManager.roles.roleFilterAria'));
 
         if (!searchInput || !roleFilter || !btnLoadMore || !resultsContainer) return;
 
-        const { roleList } = localConfig.accessControl;
-        roleFilter.innerHTML = `<option value="all">Todos los Roles</option>` + 
-            roleList.map(r => `<option value="${r.id}">${r.label}</option>`).join('');
+        if (!isD1()) {
+            searchInput.disabled = true;
+            roleFilter.disabled = true;
+            btnLoadMore.classList.add('hidden');
+            resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.d1Required')}</p>`;
+            return;
+        }
+
+        roleFilter.innerHTML = `
+            <option value="all">${t('configManager.roles.allUsers')}</option>
+            <optgroup label="${t('configManager.roles.membershipScope')}">
+                ${MEMBERSHIP_ROLE_OPTIONS.map(role => `<option value="membership:${role.id}">${t(role.labelKey)}</option>`).join('')}
+                <option value="membership:none">${t('configManager.roles.noneMembership')}</option>
+            </optgroup>
+            <optgroup label="${t('configManager.roles.platformScope')}">
+                ${PLATFORM_ROLE_OPTIONS.map(role => `<option value="platform:${role.id}">${t(role.labelKey)}</option>`).join('')}
+                <option value="platform:denied">${t('configManager.roles.deniedPlatform')}</option>
+                <option value="platform:none">${t('configManager.roles.nonePlatform')}</option>
+            </optgroup>`;
 
         let debounceTimer;
         searchInput.oninput = (e) => {
             clearTimeout(debounceTimer);
+            userQuerySequence++;
             currentSearchTerm = e.target.value.toLowerCase().trim();
+            lastUserDoc = null;
+            btnLoadMore.classList.add('hidden');
             debounceTimer = setTimeout(() => {
-                lastUserDoc = null;
                 resultsContainer.innerHTML = '';
                 loadUsers();
             }, 500);
         };
 
         roleFilter.onchange = (e) => {
-            currentRoleFilter = e.target.value;
+            clearTimeout(debounceTimer);
+            const [scope, role] = e.target.value === 'all' ? ['effective', 'all'] : e.target.value.split(':', 2);
+            currentRoleScope = scope;
+            currentRoleFilter = role;
             lastUserDoc = null;
             resultsContainer.innerHTML = '';
             loadUsers();
@@ -417,6 +506,11 @@ export default async function configManagerController(contexto) {
     const loadUsers = async (isLoadMore = false) => {
         const resultsContainer = document.getElementById('user-list-results');
         const btnLoadMore = document.getElementById('btn-load-more-users');
+        const querySequence = ++userQuerySequence;
+        const role = currentRoleFilter;
+        const roleScope = currentRoleScope;
+        const searchTerm = currentSearchTerm;
+        const cursor = lastUserDoc;
         
         if (!isLoadMore) resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.loading')}</p>`;
         if (btnLoadMore) btnLoadMore.classList.add('hidden');
@@ -424,55 +518,104 @@ export default async function configManagerController(contexto) {
         try {
             // Uso del modelo User para búsqueda y paginación
             const result = await User.queryUsers({
-                role: currentRoleFilter,
-                searchTerm: currentSearchTerm,
+                role,
+                roleScope,
+                searchTerm,
                 pageSize: USERS_PER_PAGE,
-                lastDoc: lastUserDoc
+                lastDoc: cursor
             });
+
+            if (querySequence !== userQuerySequence) return;
             
             if (!isLoadMore && result.users.length === 0) {
                 resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.noUsersFound')}</p>`;
+                lastUserDoc = result.nextCursor ?? result.lastDoc;
+                if (result.hasMore) btnLoadMore.classList.remove('hidden');
                 return;
             }
 
             if (!isLoadMore) resultsContainer.innerHTML = '';
 
-            lastUserDoc = result.lastDoc;
+            lastUserDoc = result.nextCursor ?? result.lastDoc;
             renderUserResults(result.users, isLoadMore);
 
-            if (result.size === USERS_PER_PAGE) {
+            if (result.hasMore) {
                 btnLoadMore.classList.remove('hidden');
             }
 
         } catch (error) {
+            if (querySequence !== userQuerySequence) return;
             console.error("❌ Error cargando usuarios:", error);
-            resultsContainer.innerHTML += `<p class="config-empty-state text-error">Error al conectar con la base de datos.</p>`;
+            resultsContainer.innerHTML += `<p class="config-empty-state text-error">${t('configManager.roles.loadError')}</p>`;
+            if (isLoadMore && cursor) btnLoadMore.classList.remove('hidden');
         }
     };
 
     const renderUserResults = (users, isLoadMore) => {
         const resultsContainer = document.getElementById('user-list-results');
-        const { roleList } = localConfig.accessControl;
 
         const html = users.map(user => {
-            const assignedRole = pendingUserUpdates[user.id] || user.role || 'pending';
-            const hasChange = !!pendingUserUpdates[user.id];
+            const pending = pendingUserUpdates[user.id] || {};
+            const savedMembershipRole = ['active', 'suspended'].includes(user.membershipStatus) ? user.membershipRole : '';
+            const membershipRole = pending.membershipRole ?? savedMembershipRole ?? '';
+            const savedPlatformRole = user.platformAdminDenied && user.platformRole === 'admin'
+                ? 'denied'
+                : user.platformRole ?? (user.platformAdminDenied ? 'denied' : 'none');
+            const platformRole = pending.platformRole ?? savedPlatformRole;
+            const membershipStatus = {
+                active: t('configManager.roles.membershipStatusActive'),
+                invited: t('configManager.roles.membershipStatusInvited'),
+                suspended: t('configManager.roles.membershipStatusSuspended')
+            }[user.membershipStatus] || t('configManager.roles.membershipStatusNone');
+            const lifecycleLocked = ['suspended', 'deleted'].includes(user.status);
+            const isSelf = user.id === contexto?.data?.user?.uid;
+            const accessEnabled = user.isAccessEnabled !== false && !lifecycleLocked;
+            const accessStatus = lifecycleLocked
+                ? (user.status === 'suspended' ? t('configManager.roles.accountSuspended') : t('configManager.roles.accountDeleted'))
+                : (accessEnabled ? t('configManager.roles.accessEnabled') : t('configManager.roles.accessDisabled'));
+            const canChangeAccess = canManagePlatformRoles && !lifecycleLocked && !isSelf;
+            const accessActionLabel = lifecycleLocked
+                ? t('configManager.roles.manageAccountStatus')
+                : (accessEnabled ? t('configManager.roles.deactivateAccess') : t('configManager.roles.reactivateAccess'));
+            const accessRestriction = isSelf
+                ? t('configManager.roles.selfAccessRestriction')
+                : (lifecycleLocked ? t('configManager.roles.lifecycleRestriction') : t('configManager.roles.platformOnlyRestriction'));
+            const hasChange = Object.keys(pending).length > 0;
+            const userId = escapeHtml(user.id);
+            const photoUrl = escapeHtml(user.photoUrl || user.photoURL || '/src/img/person.svg');
 
             return `
-                <div class="user-role-card ${hasChange ? 'has-pending-change' : ''}" data-uid="${user.id}">
+                <div class="user-role-card ${hasChange ? 'has-pending-change' : ''}" data-uid="${userId}">
                     <div class="user-card-main-info">
-                        <img src="${user.photoUrl || user.photoURL || '/src/img/person.svg'}" class="user-avatar-mini" alt="Avatar">
+                        <img src="${photoUrl}" class="user-avatar-mini" alt="">
                         <div class="user-info-text">
-                            <span class="user-name-tag">${user.displayName || 'Sin nombre'}</span>
-                            <span class="user-email-tag">${user.email}</span>
+                            <span class="user-name-tag">${escapeHtml(user.displayName || t('configManager.roles.noName'))}</span>
+                            <span class="user-email-tag">${escapeHtml(user.email || '')}</span>
+                            <span class="user-email-tag">${t('configManager.roles.membershipLabel')}: ${escapeHtml(membershipStatus)}</span>
                         </div>
                     </div>
                     <div class="user-role-control">
-                        <select class="user-role-select" data-uid="${user.id}">
-                            ${roleList.map(role => `
-                                <option value="${role.id}" ${assignedRole === role.id ? 'selected' : ''}>${role.label}</option>
-                            `).join('')}
-                        </select>
+                        <label class="user-role-label">${t('configManager.roles.membershipRoleLabel')}
+                            <select class="user-role-select" data-uid="${userId}" data-scope="membership" ${isSelf ? 'disabled' : ''}>
+                                ${membershipRole ? '' : `<option value="" disabled selected>${membershipStatus}</option>`}
+                                ${MEMBERSHIP_ROLE_OPTIONS.map(role => `<option value="${role.id}" ${membershipRole === role.id ? 'selected' : ''}>${t(role.labelKey)}</option>`).join('')}
+                            </select>
+                            ${isSelf ? `<span class="user-role-note">${t('configManager.roles.selfRoleRestriction')}</span>` : ''}
+                        </label>
+                        <label class="user-role-label">${t('configManager.roles.platformRoleLabel')}
+                            <select class="user-role-select" data-uid="${userId}" data-scope="platform" ${canManagePlatformRoles && !isSelf ? '' : 'disabled'}>
+                                <option value="none" disabled ${platformRole === 'none' ? 'selected' : ''}>${t('configManager.roles.nonePlatform')}</option>
+                                ${PLATFORM_ROLE_OPTIONS.map(role => `<option value="${role.id}" ${platformRole === role.id ? 'selected' : ''}>${t(role.labelKey)}</option>`).join('')}
+                                <option value="denied" ${platformRole === 'denied' ? 'selected' : ''}>${t('configManager.roles.blockClaim')}</option>
+                            </select>
+                            ${user.platformAdminDenied ? `<span class="user-role-note">${t('configManager.roles.deniedClaimNote')}</span>` : ''}
+                            ${isSelf ? `<span class="user-role-note">${t('configManager.roles.selfRoleRestriction')}</span>` : (canManagePlatformRoles ? '' : `<span class="user-role-note">${t('configManager.roles.platformOnlyNote')}</span>`)}
+                        </label>
+                    </div>
+                    <div class="user-access-control">
+                        <span class="user-access-status">${escapeHtml(accessStatus)}</span>
+                        <button type="button" class="user-access-toggle" data-uid="${userId}" data-enabled="${!accessEnabled}" ${canChangeAccess ? '' : 'disabled'}>${escapeHtml(accessActionLabel)}</button>
+                        ${canChangeAccess ? '' : `<span class="user-role-note">${escapeHtml(accessRestriction)}</span>`}
                     </div>
                 </div>
             `;
@@ -484,11 +627,36 @@ export default async function configManagerController(contexto) {
         resultsContainer.querySelectorAll('.user-role-select').forEach(select => {
             select.onchange = (e) => {
                 const uid = e.target.dataset.uid;
-                const newRole = e.target.value;
+                const field = e.target.dataset.scope === 'membership' ? 'membershipRole' : 'platformRole';
                 const card = e.target.closest('.user-role-card');
-                pendingUserUpdates[uid] = newRole;
+                pendingUserUpdates[uid] = { ...pendingUserUpdates[uid], [field]: e.target.value };
                 card.classList.add('has-pending-change');
-                console.log(`⏳ Cambio pendiente: Usuario ${uid} -> Rol ${newRole}`);
+                console.log(`⏳ Cambio pendiente: Usuario ${uid} -> ${field} ${e.target.value}`);
+            };
+        });
+
+        resultsContainer.querySelectorAll('.user-access-toggle').forEach(button => {
+            button.onclick = async () => {
+                const uid = button.dataset.uid;
+                const enabled = button.dataset.enabled === 'true';
+                const card = button.closest('.user-role-card');
+                const name = card?.querySelector('.user-name-tag')?.textContent || uid;
+                const confirmation = enabled
+                    ? t('configManager.roles.reactivateConfirm', { name })
+                    : t('configManager.roles.deactivateConfirm', { name });
+                if (!confirm(confirmation)) return;
+
+                button.disabled = true;
+                try {
+                    await User.setAccessEnabled(uid, enabled);
+                    lastUserDoc = null;
+                    resultsContainer.innerHTML = '';
+                    loadUsers();
+                } catch (error) {
+                    console.error('Error al cambiar el acceso de la cuenta:', error);
+                    alert(error.message || t('configManager.roles.accessChangeError'));
+                    button.disabled = false;
+                }
             };
         });
     };
@@ -814,13 +982,41 @@ export default async function configManagerController(contexto) {
                 }
                 selectedSignatureFile = null;
 
-                // 2. Roles de Usuario (Uso del modelo User)
-                const userUpdatePromises = Object.entries(pendingUserUpdates).map(([uid, newRole]) => {
-                    return User.updateRole(uid, newRole);
-                });
-                if (userUpdatePromises.length > 0) {
-                    await Promise.all(userUpdatePromises);
-                    console.log(`✅ ${userUpdatePromises.length} roles de usuario actualizados.`);
+                // 2. Roles independientes del condominio y de plataforma.
+                // allSettled permite conservar para reintento solo los cambios
+                // que fallaron, en lugar de dejar un estado parcial silencioso.
+                const pendingEntries = Object.entries(pendingUserUpdates);
+                if (pendingEntries.length > 0) {
+                    const results = await Promise.all(pendingEntries.map(async ([uid, updates]) => {
+                        const operations = [];
+                        if (Object.prototype.hasOwnProperty.call(updates, 'membershipRole')) {
+                            operations.push(User.updateMembershipRole(uid, updates.membershipRole));
+                        }
+                        if (Object.prototype.hasOwnProperty.call(updates, 'platformRole')) {
+                            const role = updates.platformRole === 'denied' ? null : updates.platformRole;
+                            operations.push(User.updatePlatformRole(uid, role));
+                        }
+                        const settled = await Promise.allSettled(operations);
+                        const failures = settled
+                            .filter(result => result.status === 'rejected')
+                            .map(result => result.reason?.message || String(result.reason));
+                        return { uid, failures };
+                    }));
+
+                    const failedUpdates = results.filter(result => result.failures.length > 0);
+                    for (const result of results) {
+                        if (result.failures.length === 0) delete pendingUserUpdates[result.uid];
+                    }
+                    if (failedUpdates.length > 0) {
+                        const detail = failedUpdates
+                            .map(result => `${result.uid}: ${result.failures.join(' / ')}`)
+                            .join('\n');
+                        alert(t('configManager.roles.partialSaveError', { count: failedUpdates.length, detail }));
+                        saveBtn.disabled = false;
+                        saveBtn.innerHTML = `<span>${t('configManager.actions.save')}</span>`;
+                        return;
+                    }
+                    console.log(`✅ ${pendingEntries.length} usuarios actualizados en sus ámbitos de rol.`);
                 }
 
                 // 3. Próximo número de recibo (si el admin lo cambió)

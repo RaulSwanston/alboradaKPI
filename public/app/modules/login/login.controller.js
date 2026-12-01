@@ -1,5 +1,6 @@
 import { handleGoogleAuthentication, handleSignInWithEmailAndPassword } from "../../models/Authentication.js";
 import { waitForAuth } from "../../core/firebase.js";
+import { t } from "../../core/i18n.js";
 
 export default async function login(params) { // MODIFICADO: Ahora es un export default y acepta 'params'
   await initLoginModule();
@@ -9,6 +10,13 @@ async function initLoginModule() {
   let errorMessageElement = document.getElementById("error-message");
   let user = await waitForAuth();
   if (user) { window.location.href = '/dashboard/resumen'; return; }
+
+  // El sessionGuard cierra la sesión y vuelve aquí cuando el Worker bloquea
+  // la cuenta; mostramos el motivo en lugar de una pantalla vacía.
+  const reason = new URLSearchParams(window.location.search).get('reason');
+  if (reason === 'access_disabled' && errorMessageElement) {
+    errorMessageElement.textContent = t('login.accessDisabled');
+  }
 
   // --- Event Listener para el botón de Google ---
   const googleSignInButton = document.getElementById("googleSignInButton");

@@ -1,6 +1,6 @@
 import { Router } from './app/core/router.js'; // Importa la CLASE Router
 import { logMiddleware } from './app/middleware/log.middleware.js'; // Importa nuestro primer middleware
-import { sessionGuard, adminGuard, accessGuard } from './app/middleware/auth.js';
+import { sessionGuard, adminGuard, configManagerGuard, accessGuard } from './app/middleware/auth.js';
 
 // --- Definición de Rutas ---
 // Se definen las rutas utilizando el nuevo formato para Mosaic, relativo a /app/views.
@@ -39,7 +39,7 @@ router
   .get('/residents', 'dashboard/residents', [sessionGuard])
   .get('/import-residents', 'dashboard/importResidents', [sessionGuard, adminGuard])
   .get('/import-properties', 'dashboard/importProperties', [sessionGuard, adminGuard])
-  .get('/dashboard/config', 'dashboard/config', [sessionGuard, adminGuard])
+  .get('/dashboard/config', 'dashboard/config', [sessionGuard, configManagerGuard])
   // --- Rutas de Pagos ---
   .get('/dashboard/payments/report', 'dashboard/payments/report', [sessionGuard])
   .get('/dashboard/payments/history', 'dashboard/payments/history', [sessionGuard])

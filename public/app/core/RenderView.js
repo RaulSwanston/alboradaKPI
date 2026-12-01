@@ -5,6 +5,8 @@
  * y renderizarla en el DOM. Su trabajo incluye inyectar el HTML, cargar
  * los assets (CSS, JS) y ejecutar el controlador de la vista.
  */
+import { isModuleAllowed, moduleForControllerPath } from './accessControl.js';
+
 export class RenderView {
   constructor() {
     this.appView = document.getElementById('app-view');
@@ -211,10 +213,26 @@ export class RenderView {
       || contexto?.data?.permissions?.role === 'security';
     document.querySelectorAll('[data-role-required="admin"]')
       .forEach(el => el.classList.toggle('hidden', !isAdmin));
+    const canManageConfig = contexto?.data?.permissions?.isPlatformAdmin === true
+      || contexto?.data?.permissions?.isCondominiumAdmin === true;
+    document.querySelectorAll('[data-role-required="config-admin"]')
+      .forEach(el => el.classList.toggle('hidden', !canManageConfig));
     document.querySelectorAll('[data-role-required="resident"]')
       .forEach(el => el.classList.toggle('hidden', !isResident));
     document.querySelectorAll('[data-role-required="security"]')
       .forEach(el => el.classList.toggle('hidden', !isSecurity));
+
+    // --- PASO 5: Matriz de visibilidad de módulos (appConfig.accessControl) ---
+    // Solo presentación. La matriz puede desactivarse con `enforce: false` o
+    // dejando el rol sin entrada, en cuyo caso se conserva la vista anterior.
+    const accessControl = contexto?.data?.appConfig?.accessControl;
+    if (accessControl) {
+      const role = contexto?.data?.permissions?.role;
+      document.querySelectorAll('[data-module-controller]').forEach(el => {
+        const moduleKey = moduleForControllerPath(el.getAttribute('data-module-controller'));
+        el.classList.toggle('hidden', !isModuleAllowed(accessControl, role, moduleKey));
+      });
+    }
 
     console.log(`✅ Ciclo de renderizado completado con éxito.`);
   }

@@ -43,7 +43,8 @@ export default class AppConfig {
   }
 
   /**
-   * Guarda la configuración global en Firestore.
+   * Guarda la configuración global. En D1, accessControl solo configura la
+   * visibilidad de la SPA; la autorización efectiva sigue en el Worker.
    * @param {Object} config - Objeto de configuración completo.
    */
   static async save(config) {

@@ -1,5 +1,6 @@
 import { t } from '../../core/i18n.js';
 import { router } from '/router.js';
+import { isModuleAllowed, moduleForPath } from '../../core/accessControl.js';
 
 /**
  * Controlador para el módulo de Acciones Rápidas (quickActions).
@@ -37,6 +38,7 @@ export default async function quickActionsController(contexto) {
         actions.forEach(action => {
             // Verificar permisos
             if (action.roles && !action.roles.includes(userRole) && !permissions.isAdmin) return;
+            if (!isModuleAllowed(config.accessControl, userRole, moduleForPath(action.path))) return;
 
             html += `
                 <div class="qa-item" data-path="${action.path}">
