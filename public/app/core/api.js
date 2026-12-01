@@ -143,6 +143,16 @@ export async function d1GetAllUnits(sortBy = 'name') {
   return list;
 }
 
+export async function d1SearchUnits(term) {
+  const params = new URLSearchParams({ q: term });
+  const { units } = await apiGet(`units/search?${params.toString()}`);
+  return units.map((unit) => ({
+    id: String(unit.id),
+    name: unit.name || String(unit.id),
+    address: { street: unit.street || '' }
+  }));
+}
+
 export async function d1GetUnit(id) {
   const j = await apiGet(`units/${encodeURIComponent(id)}`);
   return j.unit ? mapUnit(j.unit) : null;
@@ -812,6 +822,7 @@ export async function d1MembershipRequests({ status = null } = {}) {
     id: r.id,
     userId: r.uid,
     requestedPropertyId: r.unit_id,
+    requestedPropertyName: r.requested_unit_name,
     requestedUnitName: r.requested_unit_name,
     userName: r.user_name,
     userEmail: r.user_email,

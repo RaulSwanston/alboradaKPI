@@ -140,11 +140,7 @@ export default class MembershipRequest {
         const requests = [];
         selectedProperties.forEach((data, id) => {
           requests.push({
-            uid: user.uid,
-            userEmail: user.email,
-            userName: user.displayName || (user.email ? user.email.split('@')[0] : ''),
             unitId: String(id),
-            requestedUnitName: data.name,
             relationship: data.relationship
           });
         });

@@ -1,7 +1,7 @@
 import { db, collection, getDocs, query, doc, getDoc, updateDoc, where, setDoc, orderBy } from "../core/firebase.js";
 import { aggregateIncomeByType } from "../core/incomeTypes.js";
 import { buildChartsData } from "./ChartsData.js";
-import { isD1, d1GetAllUnits, d1GetUnit, d1GetStats, d1ImportUnits, d1RebuildProjections } from "../core/api.js";
+import { isD1, d1GetAllUnits, d1SearchUnits, d1GetUnit, d1GetStats, d1ImportUnits, d1RebuildProjections } from "../core/api.js";
 
 /**
  * Movimientos que nunca forman parte del saldo individual de una unidad:
@@ -457,5 +457,12 @@ export default class Property {
       console.error("[Property] Error al obtener propiedades:", error);
       throw error;
     }
+  }
+
+  static async searchForMembership(term) {
+    if (!isD1()) {
+      throw new Error('La búsqueda de vinculación requiere el backend D1.');
+    }
+    return d1SearchUnits(term);
   }
 }

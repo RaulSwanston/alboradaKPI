@@ -23,9 +23,58 @@ export default async function residencyRequestController(contexto) {
   const requestStatusList = document.getElementById('request-status-list');
   const btnShowSearch = document.getElementById('btn-show-search');
 
-  let allProperties = [];
   let selectedProperties = new Map();
   let requestedPropertyIds = new Set();
+  let searchTimer = null;
+  let searchSequence = 0;
+
+  const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+
+  const showSearchMessage = (message) => {
+    const item = document.createElement('div');
+    item.className = 'suggestion-item';
+    item.textContent = message;
+    suggestionsList.replaceChildren(item);
+    suggestionsList.classList.remove('hidden');
+  };
+
+  const renderSuggestions = (properties) => {
+    const available = properties.filter((property) => {
+      if (selectedProperties.has(property.id)) return false;
+      return !requestedPropertyIds.has(property.id);
+    }).slice(0, 5);
+
+    if (available.length === 0) {
+      showSearchMessage('No se encontraron más unidades');
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    available.forEach((property) => {
+      const item = document.createElement('div');
+      item.className = 'suggestion-item';
+      item.dataset.id = String(property.id);
+      item.dataset.name = String(property.name ?? property.id);
+      item.innerHTML = `
+        <div style="display:flex; flex-direction:column">
+          <span class="unit-name"></span>
+          <span class="unit-street"></span>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      `;
+      item.querySelector('.unit-name').textContent = property.name ?? property.id;
+      item.querySelector('.unit-street').textContent = property.address?.street || 'Sin dirección';
+      fragment.appendChild(item);
+    });
+    suggestionsList.replaceChildren(fragment);
+    suggestionsList.classList.remove('hidden');
+  };
 
   const btnSubmit = document.getElementById('btn-submit-residency');
   if (permissions.isAdmin) {
@@ -68,21 +117,22 @@ export default async function residencyRequestController(contexto) {
           visibleRequests.map(data => {
             const status = statusMap[data.status] || { label: data.status, class: '' };
             const relLabel = data.relationship || 'Residente';
-            const dateStr = data.createdAt?.toDate?.()?.toLocaleDateString() || '';
             const dismissBtn = data.status === 'rejected'
-              ? `<button type="button" class="btn-dismiss-mc" data-id="${data.id}" data-property-id="${data.requestedPropertyId}">Descartar</button>`
+              ? `<button type="button" class="btn-dismiss-mc" data-id="${escapeHtml(data.id)}" data-property-id="${escapeHtml(data.requestedPropertyId)}">Descartar</button>`
               : '';
+            const createdAt = data.createdAt?.toDate?.() ?? data.createdAt;
+            const dateStr = createdAt instanceof Date ? createdAt.toLocaleDateString() : '';
             return `
               <div class="mc-card" style="animation-delay:${visibleRequests.indexOf(data) * 0.06}s">
                 <div class="mc-icon">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 </div>
                 <div class="mc-info">
-                  <span class="mc-title">${data.requestedPropertyName}</span>
-                  <span class="mc-sub">${relLabel} · ${dateStr}</span>
+                  <span class="mc-title">${escapeHtml(data.requestedPropertyName || 'Unidad')}</span>
+                  <span class="mc-sub">${escapeHtml(relLabel)} · ${escapeHtml(dateStr)}</span>
                 </div>
                 <div class="mc-actions">
-                  <span class="mc-badge ${status.class}">${status.label}</span>
+                  <span class="mc-badge ${escapeHtml(status.class)}">${escapeHtml(status.label)}</span>
                   ${dismissBtn}
                 </div>
               </div>
@@ -97,14 +147,6 @@ export default async function residencyRequestController(contexto) {
       console.warn("⚠️ Error al verificar solicitudes previas:", error.message);
     }
 
-    // 2. Carga segura de catálogo mediante el modelo Property
-    try {
-      console.log("📂 Cargando catálogo completo de unidades...");
-      allProperties = await Property.getAll('name');
-      console.log(`✨ ${allProperties.length} unidades cargadas para búsqueda.`);
-    } catch (error) {
-      console.error("❌ Error al cargar propiedades:", error);
-    }
   };
 
   await checkStatus();
@@ -123,15 +165,15 @@ export default async function residencyRequestController(contexto) {
     chip.dataset.id = id;
     chip.innerHTML = `
       <div class="chip-content">
-        <span class="chip-unit-name">${name}</span>
-        <select class="relationship-select" data-id="${id}">
+        <span class="chip-unit-name">${escapeHtml(name)}</span>
+        <select class="relationship-select" data-id="${escapeHtml(id)}">
           <option value="Propietario">Propietario</option>
           <option value="Inquilino">Inquilino</option>
           <option value="Familiar">Familiar</option>
           <option value="Administrador">Admin. Externo</option>
         </select>
       </div>
-      <button type="button" class="btn-remove-chip" data-id="${id}">×</button>
+      <button type="button" class="btn-remove-chip" data-id="${escapeHtml(id)}">×</button>
     `;
     
     // Escuchar cambios en el selector de relación
@@ -161,36 +203,32 @@ export default async function residencyRequestController(contexto) {
   // --- Eventos ---
   
   const handleInput = (e) => {
-    const term = e.target.value.toLowerCase().trim();
-    if (term.length < 1) {
+    const term = e.target.value.trim();
+    searchSequence++;
+    const currentSequence = searchSequence;
+    clearTimeout(searchTimer);
+
+    if (term.length === 0) {
       suggestionsList.classList.add('hidden');
       return;
     }
-
-    const filtered = allProperties.filter(p => {
-      if (selectedProperties.has(p.id)) return false;
-      if (requestedPropertyIds.has(p.id)) return false;
-      const idMatch = p.id ? p.id.toLowerCase().includes(term) : false;
-      const nameMatch = p.name ? p.name.toLowerCase().includes(term) : false;
-      const streetMatch = p.address?.street ? p.address.street.toLowerCase().includes(term) : false;
-      return idMatch || nameMatch || streetMatch;
-    }).slice(0, 5);
-
-    if (filtered.length > 0) {
-      suggestionsList.innerHTML = filtered.map(p => `
-        <div class="suggestion-item" data-id="${p.id}" data-name="${p.name}">
-          <div style="display:flex; flex-direction:column">
-            <span class="unit-name">${p.name}</span>
-            <span class="unit-street">${p.address?.street || 'Sin dirección'}</span>
-          </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-        </div>
-      `).join('');
-      suggestionsList.classList.remove('hidden');
-    } else {
-      suggestionsList.innerHTML = '<div class="suggestion-item">No se encontraron más unidades</div>';
-      suggestionsList.classList.remove('hidden');
+    if (term.length < 3) {
+      showSearchMessage('Escribe al menos 3 caracteres para buscar');
+      return;
     }
+
+    showSearchMessage('Buscando unidades...');
+    searchTimer = setTimeout(async () => {
+      try {
+        const properties = await Property.searchForMembership(term);
+        if (currentSequence !== searchSequence) return;
+        renderSuggestions(properties);
+      } catch (error) {
+        if (currentSequence !== searchSequence) return;
+        console.error('Error al buscar unidades:', error);
+        showSearchMessage('No se pudo completar la búsqueda. Intenta de nuevo.');
+      }
+    }, 250);
   };
 
   const handleSuggestionClick = (e) => {
@@ -198,6 +236,8 @@ export default async function residencyRequestController(contexto) {
     if (!item || !item.dataset.id) return;
 
     const { id, name } = item.dataset;
+    searchSequence++;
+    clearTimeout(searchTimer);
     selectedProperties.set(id, { name, relationship: 'Propietario' });
     searchInput.value = '';
     suggestionsList.classList.add('hidden');
@@ -276,6 +316,8 @@ export default async function residencyRequestController(contexto) {
 
   // --- Cancelar búsqueda ---
   const handleCancelSearch = () => {
+    searchSequence++;
+    clearTimeout(searchTimer);
     selectedProperties.clear();
     selectedList.innerHTML = '';
     searchInput.value = '';
@@ -301,6 +343,8 @@ export default async function residencyRequestController(contexto) {
 
   // --- Limpieza ---
   return () => {
+    searchSequence++;
+    clearTimeout(searchTimer);
     searchInput?.removeEventListener('input', handleInput);
     suggestionsList?.removeEventListener('click', handleSuggestionClick);
     selectedList?.removeEventListener('click', handleChipRemove);
