@@ -1031,14 +1031,14 @@ export async function d1SetVoucherCounter(name, next) {
 }
 
 /* Sesión de usuario (identidad/permisos), leída de D1 */
-export async function d1GetUserSession(user) {
+export async function d1GetUserSession(user, overrides = {}) {
   const res = await fetch(`${apiRoot()}/users/session`, {
     method: 'POST',
     headers: await authHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify({
       uid: user.uid,
       email: user.email || null,
-      displayName: user.displayName || null,
+      displayName: overrides.displayName || user.displayName || null,
       photoUrl: user.photoURL || null,
       provider: user.providerData?.[0]?.providerId || null
     })

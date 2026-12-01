@@ -1,4 +1,4 @@
-import { auth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, getAdditionalUserInfo, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "../core/firebase.js";
+import { auth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, getAdditionalUserInfo, EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile } from "../core/firebase.js";
 import { createUserProfile } from "./Profile.js";
 
 export async function handleGoogleAuthentication() {
@@ -27,8 +27,16 @@ export async function handleSignInWithEmailAndPassword(email, password) {
 export async function handleCreateUserWithEmailAndPassword(userName, email, password) {
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+    const displayName = typeof userName === 'string' ? userName.trim() : '';
+    if (displayName) {
+      // Firebase Auth es la fuente del nombre en cada inicio de sesión. Sin
+      // esto `user.displayName` queda en null y D1 nunca recibe el nombre.
+      await updateProfile(userCredential.user, { displayName });
+    }
+    // Guarda el perfil en el backend activo antes de verificar el correo:
+    // si el envío falla o el usuario abandona, el nombre ya quedó persistido.
+    await createUserProfile(userCredential.user, displayName);
     await sendEmailVerification(userCredential.user);
-    await createUserProfile(userCredential.user, userName);
     return { success: true, user: userCredential.user };
   } catch (error) {
     return { success: false, error: error };
