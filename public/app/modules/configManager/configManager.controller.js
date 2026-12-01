@@ -447,8 +447,6 @@ export default async function configManagerController(contexto) {
         const searchInput = document.getElementById('user-search-input');
         const roleFilter = document.getElementById('user-role-filter');
         const pagination = document.getElementById('user-pagination');
-        const prevBtn = document.getElementById('btn-prev-users');
-        const nextBtn = document.getElementById('btn-next-users');
         const resultsContainer = document.getElementById('user-list-results');
 
         if (searchInput) {
@@ -457,12 +455,12 @@ export default async function configManagerController(contexto) {
         }
         if (roleFilter) roleFilter.setAttribute('aria-label', t('configManager.roles.roleFilterAria'));
 
-        if (!searchInput || !roleFilter || !pagination || !prevBtn || !nextBtn || !resultsContainer) return;
+        if (!searchInput || !roleFilter || !pagination || !resultsContainer) return;
 
         if (!isD1()) {
             searchInput.disabled = true;
             roleFilter.disabled = true;
-            pagination.classList.add('hidden');
+            pagination.innerHTML = '';
             resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.d1Required')}</p>`;
             return;
         }
@@ -499,13 +497,6 @@ export default async function configManagerController(contexto) {
             loadUsersPage(1);
         };
 
-        prevBtn.onclick = () => {
-            if (userPage > 1) loadUsersPage(userPage - 1);
-        };
-        nextBtn.onclick = () => {
-            if (hasNextUserPage) loadUsersPage(userPage + 1);
-        };
-
         resetUserPagination();
         loadUsersPage(1);
     };
@@ -516,21 +507,57 @@ export default async function configManagerController(contexto) {
         hasNextUserPage = false;
     };
 
-    const updateUserPaginationUI = ({ busy = false, page = userPage } = {}) => {
+    // Pie de paginación con el mismo lenguaje visual que la tabla de Transacciones.
+    // El Worker pagina por cursor, así que solo son alcanzables las páginas ya
+    // visitadas (más la siguiente si existe); no se inventan páginas futuras.
+    const renderUserPagination = ({ busy = false, page = userPage } = {}) => {
         const pagination = document.getElementById('user-pagination');
-        const prevBtn = document.getElementById('btn-prev-users');
-        const nextBtn = document.getElementById('btn-next-users');
-        const pageNumber = document.getElementById('user-page-number');
-        if (!pagination || !prevBtn || !nextBtn || !pageNumber) return;
+        if (!pagination) return;
 
-        // Con una sola página no se muestra el pie; en cuanto hay más, sí.
-        // Mientras carga no se oculta para evitar parpadeos.
-        const showPagination = page > 1 || hasNextUserPage;
-        if (!busy) pagination.classList.toggle('hidden', !showPagination);
+        const reachable = Math.max(1, userPageCursors.length);
+        if (reachable <= 1 && !hasNextUserPage) {
+            pagination.innerHTML = '';
+            return;
+        }
 
-        prevBtn.disabled = busy || page <= 1;
-        nextBtn.disabled = busy || !hasNextUserPage;
-        pageNumber.textContent = String(page);
+        const items = [];
+        const push = (value) => { if (!items.includes(value)) items.push(value); };
+
+        push(1);
+        if (page > 3) items.push('ellipsis-start');
+        for (let i = Math.max(2, page - 1); i <= Math.min(reachable - 1, page + 1); i++) push(i);
+        if (page < reachable - 2) items.push('ellipsis-end');
+        if (reachable > 1) push(reachable);
+
+        const arrow = (dir) => dir === 'prev'
+            ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>'
+            : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+
+        const disabledPrev = busy || page <= 1;
+        const disabledNext = busy || !hasNextUserPage;
+
+        let html = `<button type="button" class="pg-btn ${disabledPrev ? 'disabled' : ''}" data-page="${page - 1}" ${disabledPrev ? 'disabled' : ''} aria-label="${t('configManager.roles.prevPage')}">${arrow('prev')}</button>`;
+
+        items.forEach((item) => {
+            if (typeof item === 'string') {
+                html += `<span class="pg-ellipsis">...</span>`;
+                return;
+            }
+            const active = item === page;
+            html += `<button type="button" class="pg-btn ${active ? 'active' : ''} ${busy ? 'disabled' : ''}" data-page="${item}" ${busy ? 'disabled' : ''} aria-current="${active ? 'page' : 'false'}">${item}</button>`;
+        });
+
+        html += `<button type="button" class="pg-btn ${disabledNext ? 'disabled' : ''}" data-page="${page + 1}" ${disabledNext ? 'disabled' : ''} aria-label="${t('configManager.roles.nextPage')}">${arrow('next')}</button>`;
+
+        pagination.innerHTML = html;
+        pagination.querySelectorAll('.pg-btn:not(.disabled)').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const target = parseInt(btn.dataset.page, 10);
+                if (!Number.isFinite(target) || target === userPage) return;
+                if (target < 1 || target > userPageCursors.length) return;
+                loadUsersPage(target);
+            });
+        });
     };
 
     const loadUsersPage = async (page = 1) => {
@@ -542,7 +569,7 @@ export default async function configManagerController(contexto) {
         const cursor = userPageCursors[page - 1] ?? null;
 
         resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.loading')}</p>`;
-        updateUserPaginationUI({ busy: true, page });
+        renderUserPagination({ busy: true, page });
 
         try {
             const result = await User.queryUsers({
@@ -566,12 +593,12 @@ export default async function configManagerController(contexto) {
             } else {
                 renderUserResults(result.users);
             }
-            updateUserPaginationUI();
+            renderUserPagination();
         } catch (error) {
             if (querySequence !== userQuerySequence) return;
             console.error("❌ Error cargando usuarios:", error);
             resultsContainer.innerHTML = `<p class="config-empty-state text-error">${t('configManager.roles.loadError')}</p>`;
-            updateUserPaginationUI();
+            renderUserPagination();
         }
     };
 

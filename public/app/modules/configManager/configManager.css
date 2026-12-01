@@ -442,47 +442,73 @@
 .btn-load-more:hover { background: white; border-color: var(--color-primary); color: var(--color-primary); }
 .btn-load-more.hidden { display: none; }
 
-/* Paginación del directorio de usuarios (pestaña de roles) */
-.user-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
+/* Paginación del directorio de usuarios (pestaña de roles)
+   Mismo lenguaje visual que la tabla del módulo de Transacciones. */
+#tab-roles .table-footer {
     margin-top: 1rem;
-    flex-wrap: wrap;
+    padding: 1rem 1.5rem;
+    background: rgba(246, 245, 239, 0.3);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-top: 1px solid rgba(246, 245, 239, 0.8);
+    border-radius: 1rem;
 }
 
-.user-pagination.hidden { display: none; }
+#user-pagination {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
 
-.btn-page {
+#user-pagination:empty { display: none; }
+
+#user-pagination .pg-btn {
+    width: 2.5rem;
+    height: 2.5rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.55rem 0.9rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-gurkha-200);
+    justify-content: center;
+    border: 1px solid var(--color-gurkha-100);
     border-radius: 0.75rem;
-    color: var(--color-text-secondary);
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.btn-page:hover:not(:disabled) {
     background: white;
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-}
-
-.btn-page:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-}
-
-.user-page-indicator {
-    min-width: 5.5rem;
-    text-align: center;
-    font-weight: 600;
     color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+#user-pagination .pg-btn:hover:not(.disabled):not(.active) {
+    background: var(--color-gurkha-50);
+    border-color: var(--color-gurkha-300);
+    color: var(--color-text-primary);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+#user-pagination .pg-btn.active {
+    background: var(--color-kaitoke-green-600);
+    border-color: var(--color-kaitoke-green-600);
+    color: white;
+    box-shadow: 0 4px 12px rgba(27, 158, 78, 0.2);
+}
+
+#user-pagination .pg-btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--color-gurkha-50);
+    border-color: var(--color-gurkha-100);
+    box-shadow: none;
+}
+
+#user-pagination .pg-ellipsis {
+    color: var(--color-gurkha-300);
+    display: flex;
+    align-items: center;
+    padding: 0 0.25rem;
 }
 
 @media (max-width: 767px) {
