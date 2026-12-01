@@ -48,9 +48,11 @@ export default async function configManagerController(contexto) {
     console.log("Iniciando configManager con contexto:", contexto);
 
     let selectedFile = null; 
-    let lastUserDoc = null; // Cursor de D1 o documento de Firestore
+    let userPage = 1;
+    let userPageCursors = [null]; // userPageCursors[n] = cursor que abre la página n+1
+    let hasNextUserPage = false;
     let userQuerySequence = 0;
-    const USERS_PER_PAGE = 5;
+    const USERS_PER_PAGE = 8;
     let currentRoleFilter = 'all';
     let currentRoleScope = 'effective';
     let currentSearchTerm = '';
@@ -444,7 +446,9 @@ export default async function configManagerController(contexto) {
     const initUserManagement = () => {
         const searchInput = document.getElementById('user-search-input');
         const roleFilter = document.getElementById('user-role-filter');
-        const btnLoadMore = document.getElementById('btn-load-more-users');
+        const pagination = document.getElementById('user-pagination');
+        const prevBtn = document.getElementById('btn-prev-users');
+        const nextBtn = document.getElementById('btn-next-users');
         const resultsContainer = document.getElementById('user-list-results');
 
         if (searchInput) {
@@ -453,12 +457,12 @@ export default async function configManagerController(contexto) {
         }
         if (roleFilter) roleFilter.setAttribute('aria-label', t('configManager.roles.roleFilterAria'));
 
-        if (!searchInput || !roleFilter || !btnLoadMore || !resultsContainer) return;
+        if (!searchInput || !roleFilter || !pagination || !prevBtn || !nextBtn || !resultsContainer) return;
 
         if (!isD1()) {
             searchInput.disabled = true;
             roleFilter.disabled = true;
-            btnLoadMore.classList.add('hidden');
+            pagination.classList.add('hidden');
             resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.d1Required')}</p>`;
             return;
         }
@@ -480,11 +484,9 @@ export default async function configManagerController(contexto) {
             clearTimeout(debounceTimer);
             userQuerySequence++;
             currentSearchTerm = e.target.value.toLowerCase().trim();
-            lastUserDoc = null;
-            btnLoadMore.classList.add('hidden');
+            resetUserPagination();
             debounceTimer = setTimeout(() => {
-                resultsContainer.innerHTML = '';
-                loadUsers();
+                loadUsersPage(1);
             }, 500);
         };
 
@@ -493,30 +495,56 @@ export default async function configManagerController(contexto) {
             const [scope, role] = e.target.value === 'all' ? ['effective', 'all'] : e.target.value.split(':', 2);
             currentRoleScope = scope;
             currentRoleFilter = role;
-            lastUserDoc = null;
-            resultsContainer.innerHTML = '';
-            loadUsers();
+            resetUserPagination();
+            loadUsersPage(1);
         };
 
-        btnLoadMore.onclick = () => loadUsers(true);
+        prevBtn.onclick = () => {
+            if (userPage > 1) loadUsersPage(userPage - 1);
+        };
+        nextBtn.onclick = () => {
+            if (hasNextUserPage) loadUsersPage(userPage + 1);
+        };
 
-        loadUsers();
+        resetUserPagination();
+        loadUsersPage(1);
     };
 
-    const loadUsers = async (isLoadMore = false) => {
+    const resetUserPagination = () => {
+        userPage = 1;
+        userPageCursors = [null];
+        hasNextUserPage = false;
+    };
+
+    const updateUserPaginationUI = ({ busy = false, page = userPage } = {}) => {
+        const pagination = document.getElementById('user-pagination');
+        const prevBtn = document.getElementById('btn-prev-users');
+        const nextBtn = document.getElementById('btn-next-users');
+        const pageNumber = document.getElementById('user-page-number');
+        if (!pagination || !prevBtn || !nextBtn || !pageNumber) return;
+
+        // Con una sola página no se muestra el pie; en cuanto hay más, sí.
+        // Mientras carga no se oculta para evitar parpadeos.
+        const showPagination = page > 1 || hasNextUserPage;
+        if (!busy) pagination.classList.toggle('hidden', !showPagination);
+
+        prevBtn.disabled = busy || page <= 1;
+        nextBtn.disabled = busy || !hasNextUserPage;
+        pageNumber.textContent = String(page);
+    };
+
+    const loadUsersPage = async (page = 1) => {
         const resultsContainer = document.getElementById('user-list-results');
-        const btnLoadMore = document.getElementById('btn-load-more-users');
         const querySequence = ++userQuerySequence;
         const role = currentRoleFilter;
         const roleScope = currentRoleScope;
         const searchTerm = currentSearchTerm;
-        const cursor = lastUserDoc;
-        
-        if (!isLoadMore) resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.loading')}</p>`;
-        if (btnLoadMore) btnLoadMore.classList.add('hidden');
+        const cursor = userPageCursors[page - 1] ?? null;
+
+        resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.loading')}</p>`;
+        updateUserPaginationUI({ busy: true, page });
 
         try {
-            // Uso del modelo User para búsqueda y paginación
             const result = await User.queryUsers({
                 role,
                 roleScope,
@@ -526,32 +554,28 @@ export default async function configManagerController(contexto) {
             });
 
             if (querySequence !== userQuerySequence) return;
-            
-            if (!isLoadMore && result.users.length === 0) {
+
+            userPage = page;
+            const nextCursor = result.nextCursor ?? result.lastDoc ?? null;
+            hasNextUserPage = Boolean(result.hasMore && nextCursor);
+            if (hasNextUserPage) userPageCursors[page] = nextCursor;
+            else userPageCursors.length = page;
+
+            if (result.users.length === 0) {
                 resultsContainer.innerHTML = `<p class="config-empty-state">${t('configManager.roles.noUsersFound')}</p>`;
-                lastUserDoc = result.nextCursor ?? result.lastDoc;
-                if (result.hasMore) btnLoadMore.classList.remove('hidden');
-                return;
+            } else {
+                renderUserResults(result.users);
             }
-
-            if (!isLoadMore) resultsContainer.innerHTML = '';
-
-            lastUserDoc = result.nextCursor ?? result.lastDoc;
-            renderUserResults(result.users, isLoadMore);
-
-            if (result.hasMore) {
-                btnLoadMore.classList.remove('hidden');
-            }
-
+            updateUserPaginationUI();
         } catch (error) {
             if (querySequence !== userQuerySequence) return;
             console.error("❌ Error cargando usuarios:", error);
-            resultsContainer.innerHTML += `<p class="config-empty-state text-error">${t('configManager.roles.loadError')}</p>`;
-            if (isLoadMore && cursor) btnLoadMore.classList.remove('hidden');
+            resultsContainer.innerHTML = `<p class="config-empty-state text-error">${t('configManager.roles.loadError')}</p>`;
+            updateUserPaginationUI();
         }
     };
 
-    const renderUserResults = (users, isLoadMore) => {
+    const renderUserResults = (users) => {
         const resultsContainer = document.getElementById('user-list-results');
 
         const html = users.map(user => {
@@ -621,8 +645,7 @@ export default async function configManagerController(contexto) {
             `;
         }).join('');
 
-        if (isLoadMore) resultsContainer.insertAdjacentHTML('beforeend', html);
-        else resultsContainer.innerHTML = html;
+        resultsContainer.innerHTML = html;
 
         resultsContainer.querySelectorAll('.user-role-select').forEach(select => {
             select.onchange = (e) => {
@@ -649,9 +672,7 @@ export default async function configManagerController(contexto) {
                 button.disabled = true;
                 try {
                     await User.setAccessEnabled(uid, enabled);
-                    lastUserDoc = null;
-                    resultsContainer.innerHTML = '';
-                    loadUsers();
+                    loadUsersPage(userPage);
                 } catch (error) {
                     console.error('Error al cambiar el acceso de la cuenta:', error);
                     alert(error.message || t('configManager.roles.accessChangeError'));

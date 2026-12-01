@@ -442,6 +442,49 @@
 .btn-load-more:hover { background: white; border-color: var(--color-primary); color: var(--color-primary); }
 .btn-load-more.hidden { display: none; }
 
+/* Paginación del directorio de usuarios (pestaña de roles) */
+.user-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.user-pagination.hidden { display: none; }
+
+.btn-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.9rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-gurkha-200);
+    border-radius: 0.75rem;
+    color: var(--color-text-secondary);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-page:hover:not(:disabled) {
+    background: white;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.btn-page:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.user-page-indicator {
+    min-width: 5.5rem;
+    text-align: center;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
 @media (max-width: 767px) {
     .user-role-card {
         flex-direction: column;
