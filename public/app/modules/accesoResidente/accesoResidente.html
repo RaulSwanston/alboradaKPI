@@ -152,7 +152,17 @@
     </div>
   </div>
 
-  <h2 class="acceso-section-title"><!-- ::i18n.acceso.resident.myPasses --></h2>
+  <div class="acceso-list-header">
+    <h2 class="acceso-section-title" id="acceso-list-title"><!-- ::i18n.acceso.resident.myPasses --></h2>
+    <div class="acceso-filter hidden" id="acceso-list-toolbar" role="group">
+      <button type="button" class="acceso-filter-btn is-active" data-filter="all" id="acceso-filter-all">
+        <!-- ::i18n.acceso.resident.filterAll -->
+      </button>
+      <button type="button" class="acceso-filter-btn" data-filter="mine" id="acceso-filter-mine">
+        <!-- ::i18n.acceso.resident.filterMine -->
+      </button>
+    </div>
+  </div>
   <div class="acceso-list" id="acceso-list">
     <p class="acceso-placeholder"><!-- ::i18n.acceso.resident.loading --></p>
   </div>

@@ -78,6 +78,17 @@ export default async function accesoResidenteController(contexto) {
   const removeFrequentBtn = document.getElementById('acceso-remove-frequent');
   const copyBtn = document.getElementById('acceso-copy-code');
   const shareBtn = document.getElementById('acceso-share');
+  const listTitleEl = document.getElementById('acceso-list-title');
+  const listToolbar = document.getElementById('acceso-list-toolbar');
+  const filterAllBtn = document.getElementById('acceso-filter-all');
+  const filterMineBtn = document.getElementById('acceso-filter-mine');
+
+  const permissions = contexto?.data?.permissions || {};
+  const role = permissions.role;
+  const isStaff = permissions.isAdmin === true
+    || role === 'owner'
+    || role === 'admin'
+    || role === 'security';
 
   const field = (name) => formEl?.querySelector(`[name="${name}"]`);
 
@@ -95,6 +106,14 @@ export default async function accesoResidenteController(contexto) {
   setI18nAttr('acceso-visitor-name', 'placeholder', 'acceso.resident.visitorPlaceholder');
   setI18nAttr('acceso-purpose', 'placeholder', 'acceso.resident.purposePlaceholder');
   setI18nAttr('acceso-qr-canvas', 'aria-label', 'acceso.resident.createdTitle');
+  setI18nAttr('acceso-list-toolbar', 'aria-label', 'acceso.resident.filterLabel');
+
+  // El staff (admin/owner) ve todos los pases del condominio; el residente
+  // solo los suyos. El título y el filtro reflejan ese alcance.
+  if (listTitleEl) {
+    listTitleEl.textContent = t(isStaff ? 'acceso.resident.allPasses' : 'acceso.resident.myPasses');
+  }
+  if (listToolbar) listToolbar.classList.toggle('hidden', !isStaff);
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -155,6 +174,7 @@ export default async function accesoResidenteController(contexto) {
   let visits = [];
   let frequent = [];
   let currentCreated = null;
+  let onlyMine = false;
 
   const renderFrequent = () => {
     if (!frequentSelect) return;
@@ -172,6 +192,12 @@ export default async function accesoResidenteController(contexto) {
     if (!listEl) return;
 
     if (visits.length === 0) {
+      const placeholder = emptyEl?.querySelector('.acceso-placeholder');
+      if (placeholder) {
+        placeholder.textContent = t(isStaff && !onlyMine
+          ? 'acceso.resident.emptyAll'
+          : 'acceso.resident.empty');
+      }
       listEl.classList.add('hidden');
       emptyEl?.classList.remove('hidden');
       return;
@@ -187,6 +213,9 @@ export default async function accesoResidenteController(contexto) {
       const canRenew = status === 'used' || status === 'expired' || status === 'cancelled';
 
       const meta = [];
+      if (isStaff && visit.residentName) {
+        meta.push(`<div><dt>${escapeHtml(t('acceso.resident.resident'))}</dt><dd>${escapeHtml(visit.residentName)}</dd></div>`);
+      }
       if (visit.unitId) {
         meta.push(`<div><dt>${escapeHtml(t('acceso.resident.unit'))}</dt><dd>${escapeHtml(visit.unitId)}</dd></div>`);
       }
@@ -504,17 +533,32 @@ export default async function accesoResidenteController(contexto) {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
   }, { signal });
 
-  const [visitsResult, frequentResult] = await Promise.allSettled([
-    d1AccessVisits({ limit: 100 }),
+  const loadVisits = async () => {
+    try {
+      visits = await d1AccessVisits({ limit: 100, mine: isStaff && onlyMine });
+      renderList();
+    } catch (error) {
+      if (listEl) {
+        listEl.innerHTML = `<p class="acceso-error">${escapeHtml(t('acceso.resident.errorLoad'))}</p>`;
+      }
+    }
+  };
+
+  const setFilter = async (mine) => {
+    if (!isStaff || onlyMine === mine) return;
+    onlyMine = mine;
+    filterAllBtn?.classList.toggle('is-active', !mine);
+    filterMineBtn?.classList.toggle('is-active', mine);
+    await loadVisits();
+  };
+
+  filterAllBtn?.addEventListener('click', () => { setFilter(false); }, { signal });
+  filterMineBtn?.addEventListener('click', () => { setFilter(true); }, { signal });
+
+  const [, frequentResult] = await Promise.allSettled([
+    loadVisits(),
     d1AccessFrequentVisitors()
   ]);
-
-  if (visitsResult.status === 'fulfilled') {
-    visits = visitsResult.value;
-    renderList();
-  } else if (listEl) {
-    listEl.innerHTML = `<p class="acceso-error">${escapeHtml(t('acceso.resident.errorLoad'))}</p>`;
-  }
 
   if (frequentResult.status === 'fulfilled') {
     frequent = frequentResult.value;

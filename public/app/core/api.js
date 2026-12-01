@@ -1038,9 +1038,10 @@ export async function d1PendingCounts() {
 /* Acceso (visitas con QR)                                             */
 /* ------------------------------------------------------------------ */
 
-export async function d1AccessVisits({ status = null, limit = 100 } = {}) {
+export async function d1AccessVisits({ status = null, limit = 100, mine = false } = {}) {
   const params = new URLSearchParams();
   if (status) params.set('status', status);
+  if (mine) params.set('mine', '1');
   if (limit) params.set('limit', String(limit));
   const qs = params.toString();
   const j = await apiGet(`access-visits${qs ? `?${qs}` : ''}`);

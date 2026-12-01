@@ -195,6 +195,50 @@
 }
 
 /* --- Lista de pases --- */
+.acceso-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.acceso-list-header .acceso-section-title {
+  margin-bottom: 0;
+}
+
+.acceso-filter {
+  display: inline-flex;
+  padding: 0.2rem;
+  border-radius: 2rem;
+  background: var(--color-gurkha-100);
+  gap: 0.15rem;
+}
+
+.acceso-filter-btn {
+  border: none;
+  border-radius: 2rem;
+  background: transparent;
+  color: var(--color-gurkha-500);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.35rem 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.acceso-filter-btn:hover {
+  color: var(--color-text-primary);
+}
+
+.acceso-filter-btn.is-active {
+  background: white;
+  color: var(--color-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
 .acceso-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
