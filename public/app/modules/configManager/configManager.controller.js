@@ -653,15 +653,15 @@ export default async function configManagerController(contexto) {
                             </select>
                             ${isSelf ? `<span class="user-role-note">${t('configManager.roles.selfRoleRestriction')}</span>` : ''}
                         </label>
-                        <label class="user-role-label">${t('configManager.roles.platformRoleLabel')}
-                            <select class="user-role-select" data-uid="${userId}" data-scope="platform" ${canManagePlatformRoles && !isSelf ? '' : 'disabled'}>
+                        ${canManagePlatformRoles ? `<label class="user-role-label">${t('configManager.roles.platformRoleLabel')}
+                            <select class="user-role-select" data-uid="${userId}" data-scope="platform" ${isSelf ? 'disabled' : ''}>
                                 <option value="none" disabled ${platformRole === 'none' ? 'selected' : ''}>${t('configManager.roles.nonePlatform')}</option>
                                 ${PLATFORM_ROLE_OPTIONS.map(role => `<option value="${role.id}" ${platformRole === role.id ? 'selected' : ''}>${t(role.labelKey)}</option>`).join('')}
                                 <option value="denied" ${platformRole === 'denied' ? 'selected' : ''}>${t('configManager.roles.blockClaim')}</option>
                             </select>
                             ${user.platformAdminDenied ? `<span class="user-role-note">${t('configManager.roles.deniedClaimNote')}</span>` : ''}
-                            ${isSelf ? `<span class="user-role-note">${t('configManager.roles.selfRoleRestriction')}</span>` : (canManagePlatformRoles ? '' : `<span class="user-role-note">${t('configManager.roles.platformOnlyNote')}</span>`)}
-                        </label>
+                            ${isSelf ? `<span class="user-role-note">${t('configManager.roles.selfRoleRestriction')}</span>` : ''}
+                        </label>` : ''}
                     </div>
                     <div class="user-access-control">
                         <span class="user-access-status">${escapeHtml(accessStatus)}</span>

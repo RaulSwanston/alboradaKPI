@@ -674,7 +674,6 @@
       "lifecycleRestriction": "Este estado se administra por separado.",
       "platformOnlyRestriction": "Solo un administrador de plataforma puede cambiarlo.",
       "selfRoleRestriction": "No puedes cambiar tu propio rol.",
-      "platformOnlyNote": "Solo un administrador de plataforma puede cambiarlo.",
       "deniedClaimNote": "El Worker bloquea el claim admin de esta cuenta.",
       "blockClaim": "Revocar rol (bloquear claim admin)",
       "noName": "Sin nombre",

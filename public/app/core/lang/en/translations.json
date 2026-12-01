@@ -148,7 +148,6 @@
       "lifecycleRestriction": "This status is managed separately.",
       "platformOnlyRestriction": "Only a platform administrator can change it.",
       "selfRoleRestriction": "You cannot change your own role.",
-      "platformOnlyNote": "Only a platform administrator can change it.",
       "deniedClaimNote": "The Worker blocks this account's admin claim.",
       "blockClaim": "Revoke role (block admin claim)",
       "noName": "No name",
