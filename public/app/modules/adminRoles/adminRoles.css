@@ -98,10 +98,12 @@
   background: white;
   border: 1px solid var(--color-gurkha-100);
   border-radius: 1rem;
+  cursor: pointer;
   transition: border-color 0.2s ease;
 }
 
-.admin-roles-card:hover {
+.admin-roles-card:hover,
+.admin-roles-card.is-selected {
   /* Solo resalta el borde; el fondo se mantiene blanco. */
   border-color: var(--color-primary);
 }
@@ -251,7 +253,7 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Estados y paginación --- */
+/* --- Estados --- */
 
 .admin-roles-state {
   text-align: center;
@@ -267,44 +269,75 @@
   border-color: rgba(220, 53, 69, 0.35);
 }
 
-.admin-roles-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
+/* --- Paginación (mismo lenguaje visual que Transacciones y Configuración) --- */
 
-.admin-roles-page-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+.admin-roles-footer {
+  margin-top: 0.5rem;
+  padding: 1rem 1.5rem;
+  background: rgba(246, 245, 239, 0.3);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-top: 1px solid rgba(246, 245, 239, 0.8);
+  border-radius: 1rem;
 }
 
 .admin-roles-pagination {
   display: flex;
   gap: 0.5rem;
+  align-items: center;
 }
 
-.admin-roles-page-btn {
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.6rem;
+.admin-roles-pagination:empty {
+  display: none;
+}
+
+.admin-roles-pagination .pg-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-gurkha-100);
+  border-radius: 0.75rem;
   background: white;
-  color: var(--color-text-primary);
-  font-size: 0.82rem;
-  font-weight: 600;
+  color: var(--color-text-secondary);
   cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  font-weight: 700;
+  font-size: 0.875rem;
 }
 
-.admin-roles-page-btn:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+.admin-roles-pagination .pg-btn:hover:not(.disabled):not(.active) {
+  background: var(--color-gurkha-50);
+  border-color: var(--color-gurkha-300);
+  color: var(--color-text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-.admin-roles-page-btn:disabled {
-  opacity: 0.45;
+.admin-roles-pagination .pg-btn.active {
+  background: var(--color-kaitoke-green-600);
+  border-color: var(--color-kaitoke-green-600);
+  color: white;
+  box-shadow: 0 4px 12px rgba(27, 158, 78, 0.2);
+}
+
+.admin-roles-pagination .pg-btn.disabled {
+  opacity: 0.4;
   cursor: not-allowed;
+  background: var(--color-gurkha-50);
+  border-color: var(--color-gurkha-100);
+  box-shadow: none;
+}
+
+.admin-roles-pagination .pg-ellipsis {
+  color: var(--color-gurkha-300);
+  display: flex;
+  align-items: center;
+  padding: 0 0.25rem;
 }
 
 @media (max-width: 720px) {

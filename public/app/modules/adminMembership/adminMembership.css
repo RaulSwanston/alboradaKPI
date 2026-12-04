@@ -21,12 +21,14 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
   align-items: center;
   gap: 1rem;
+  cursor: pointer;
   transition: border-color 0.2s ease;
 }
 
 /* Sin hover: en escritorio la tarjeta permanece estática. Solo al pulsar
    (tap/click) se resalta el borde en verde mientras se mantiene presionada. */
-.request-card:active {
+.request-card:active,
+.request-card.is-selected {
   border-color: var(--color-primary);
 }
 

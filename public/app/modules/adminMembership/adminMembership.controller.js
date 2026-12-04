@@ -16,6 +16,18 @@ export default async function adminMembershipController(contexto) {
 
   if (!container) return;
 
+  // Selección única de tarjeta: el borde verde se mantiene hasta seleccionar
+  // otra o volver a pulsar la misma. Los botones de acción no seleccionan.
+  container.addEventListener('click', (event) => {
+    const card = event.target.closest('.request-card');
+    if (!card || event.target.closest('button')) return;
+
+    const wasSelected = card.classList.contains('is-selected');
+    container.querySelectorAll('.request-card.is-selected')
+      .forEach((el) => el.classList.remove('is-selected'));
+    if (!wasSelected) card.classList.add('is-selected');
+  });
+
   /**
    * Confirmación visual reutilizando el contenedor global de toasts.
    */
