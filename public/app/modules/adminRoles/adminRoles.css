@@ -1,0 +1,326 @@
+/* Módulo: adminRoles
+   Asignación del rol de membresía (ámbito condominio) desde la vista de Residentes.
+   Los roles de plataforma y el acceso de la cuenta siguen en Configuración. */
+
+.admin-roles-module {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.admin-roles-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin-roles-title {
+  font-size: 1.35rem;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.admin-roles-desc {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  margin: 0;
+  max-width: 70ch;
+}
+
+/* --- Barra de búsqueda y filtro --- */
+
+.admin-roles-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-roles-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 320px;
+}
+
+.admin-roles-search svg {
+  position: absolute;
+  left: 0.9rem;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.admin-roles-input,
+.admin-roles-select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+}
+
+.admin-roles-input {
+  padding-left: 2.6rem;
+}
+
+.admin-roles-select {
+  flex: 0 1 260px;
+  width: auto;
+  cursor: pointer;
+}
+
+.admin-roles-input:focus,
+.admin-roles-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: white;
+}
+
+/* --- Lista de personas --- */
+
+.admin-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-roles-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: white;
+  border: 1px solid var(--color-gurkha-100);
+  border-radius: 1rem;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-roles-card:hover {
+  border-color: var(--color-primary);
+  background: var(--color-gurkha-50);
+}
+
+.admin-roles-person {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.admin-roles-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-gurkha-100);
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+}
+
+.admin-roles-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.admin-roles-name {
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-size: 0.98rem;
+  line-height: 1.2;
+}
+
+.admin-roles-email {
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-roles-status {
+  width: fit-content;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-gurkha-100);
+  color: var(--color-text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.admin-roles-status.is-active {
+  background: rgba(40, 191, 99, 0.14);
+  color: var(--color-kaitoke-green-700);
+}
+
+.admin-roles-status.is-invited {
+  background: rgba(255, 199, 0, 0.18);
+  color: #8a6a00;
+}
+
+.admin-roles-status.is-suspended {
+  background: rgba(220, 53, 69, 0.12);
+  color: var(--color-error);
+}
+
+/* --- Control de rol --- */
+
+.admin-roles-control {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex: 0 1 380px;
+}
+
+.admin-roles-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-roles-field span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.admin-roles-role-select {
+  width: 100%;
+  padding: 0.6rem 0.85rem;
+  border: 1.5px solid var(--color-gurkha-200);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-roles-role-select:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: white;
+}
+
+.admin-roles-role-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.admin-roles-save {
+  padding: 0.62rem 1rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: var(--color-kaitoke-green-700);
+  color: var(--color-text-on-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.admin-roles-save:hover:not(:disabled) {
+  background: var(--color-kaitoke-green-800);
+}
+
+.admin-roles-save:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-roles-save.is-saved {
+  background: var(--color-success);
+}
+
+.admin-roles-note {
+  flex-basis: 100%;
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+}
+
+/* --- Estados y paginación --- */
+
+.admin-roles-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 2px dashed var(--color-border);
+  border-radius: 1rem;
+}
+
+.admin-roles-state.is-error {
+  color: var(--color-error);
+  border-color: rgba(220, 53, 69, 0.35);
+}
+
+.admin-roles-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.admin-roles-page-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.admin-roles-pagination {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.admin-roles-page-btn {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: white;
+  color: var(--color-text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-roles-page-btn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.admin-roles-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .admin-roles-control {
+    flex: 1 1 100%;
+  }
+
+  .admin-roles-select {
+    flex: 1 1 100%;
+  }
+}
+
+/* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio --- */
+@media (min-width: 992px) {
+  [data-content="dashboard"] > .admin-roles-module {
+    grid-column: 1 / -1;
+    margin-top: 0; /* el gap de 2rem del grid ya separa ambos módulos */
+  }
+}

@@ -90,3 +90,10 @@
   border: 2px dashed var(--card-border);
   border-radius: 12px;
 }
+
+/* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio --- */
+@media (min-width: 992px) {
+  [data-content="dashboard"] > .admin-membership-module {
+    grid-column: 1 / -1;
+  }
+}
