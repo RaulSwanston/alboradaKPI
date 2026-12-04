@@ -12,16 +12,14 @@
 }
 
 .request-card {
-  /* Misma apariencia que .admin-roles-card: fondo blanco, borde suave y
-     esquinas redondeadas. */
+  /* Tres columnas: unidad/fecha | usuario | acciones. */
   background: white;
   border: 1px solid var(--color-gurkha-100);
   border-radius: 1rem;
   padding: 1rem 1.25rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
   gap: 1rem;
   transition: border-color 0.2s ease;
 }
@@ -30,16 +28,6 @@
    (tap/click) se resalta el borde en verde mientras se mantiene presionada. */
 .request-card:active {
   border-color: var(--color-primary);
-}
-
-.request-card-info {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  flex: 1 1 260px;
-  min-width: 0;
 }
 
 .request-property {
@@ -93,9 +81,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 0;
-  /* Alineadas a la derecha, a la altura del nombre/correo. */
-  margin-left: auto;
+  justify-self: end;
 }
 
 .loading-state, .empty-state {
@@ -106,6 +92,18 @@
   background: var(--bg-surface);
   border: 2px dashed var(--card-border);
   border-radius: 12px;
+}
+
+/* En pantallas angostas las tres columnas se apilan. */
+@media (max-width: 720px) {
+  .request-card {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .request-actions {
+    justify-self: end;
+  }
 }
 
 /* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio --- */
