@@ -34,7 +34,9 @@
 
 .request-card-info {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
   flex: 1 1 260px;
   min-width: 0;
@@ -74,6 +76,8 @@
 }
 
 .request-date {
+  /* La fecha va debajo del bloque unidad + usuario. */
+  flex-basis: 100%;
   font-size: 0.75rem;
   color: var(--text-secondary);
   opacity: 0.8;
