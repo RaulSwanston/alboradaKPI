@@ -23,11 +23,8 @@
   transition: border-color 0.2s ease;
 }
 
-/* En escritorio y en móvil la tarjeta se queda blanca: el hover/tap solo
-   resalta el borde en verde. Sin cambio de fondo ni elevación, para que en
-   móvil no se confunda con el fondo de la página. */
-.request-card:hover,
-.request-card:focus-within,
+/* Sin hover: en escritorio la tarjeta permanece estática. Solo al pulsar
+   (tap/click) se resalta el borde en verde mientras se mantiene presionada. */
 .request-card:active {
   border-color: var(--color-primary);
 }
