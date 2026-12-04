@@ -1111,6 +1111,15 @@ export async function d1PendingCounts() {
   };
 }
 
+/* Notificaciones propias: badge para residentes y marca de lectura */
+export async function d1UnreadNotificationCount() {
+  const j = await apiGet('notifications/unread-count');
+  return Number(j.count ?? 0);
+}
+export async function d1MarkNotificationsRead() {
+  return apiSend('POST', 'notifications/read', {});
+}
+
 /* ------------------------------------------------------------------ */
 /* Acceso (visitas con QR)                                             */
 /* ------------------------------------------------------------------ */

@@ -17,6 +17,23 @@ export default async function adminMembershipController(contexto) {
   if (!container) return;
 
   /**
+   * Confirmación visual reutilizando el contenedor global de toasts.
+   */
+  const showToast = (message, type = 'success') => {
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+      toastContainer = document.createElement('div');
+      toastContainer.id = 'toast-container';
+      document.body.appendChild(toastContainer);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 5000);
+  };
+
+  /**
    * Carga las solicitudes pendientes desde Firestore
    */
   const loadRequests = async () => {
@@ -40,7 +57,10 @@ export default async function adminMembershipController(contexto) {
         card.querySelector('.user-name').textContent = data.userName;
         card.querySelector('.user-email').textContent = data.userEmail;
         card.querySelector('.property-name').textContent = data.requestedPropertyName;
-        card.querySelector('.request-date').textContent = data.createdAt?.toDate().toLocaleString() || 'Fecha no disponible';
+        const createdAt = data.createdAt?.toDate?.() ?? data.createdAt;
+        card.querySelector('.request-date').textContent = createdAt
+          ? new Date(createdAt).toLocaleString()
+          : 'Fecha no disponible';
 
         // Botones de acción
         const btnApprove = card.querySelector('.btn-approve');
@@ -69,7 +89,14 @@ export default async function adminMembershipController(contexto) {
     try {
       // Uso del modelo para procesamiento atómico
       await MembershipRequest.process(requestId, requestData, newStatus);
-      
+
+      showToast(
+        newStatus === 'approved'
+          ? 'Solicitud aprobada correctamente.'
+          : 'Solicitud rechazada.',
+        'success'
+      );
+
       // Remover la tarjeta de la UI con una pequeña animación
       const card = btnElement.closest('.request-card');
       card.style.opacity = '0';

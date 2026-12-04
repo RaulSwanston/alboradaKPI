@@ -1,5 +1,6 @@
 import { getActivitiesFeed } from '../../models/Activities.js';
 import { router } from '../../../router.js';
+import { isD1, d1MarkNotificationsRead } from '../../core/api.js';
 
 /**
  * notificationsFeed.controller.js
@@ -17,6 +18,10 @@ const PER_PAGE = 8;
 const NOTIFICATION_TYPES = [
   'MEMBERSHIP_REQUESTED',
   'MEMBERSHIP_APPROVED',
+  'MEMBERSHIP_REJECTED',
+  // Alias del Worker: escribió MEMBER_* antes de alinear los nombres.
+  'MEMBER_APPROVED',
+  'MEMBER_REJECTED',
   'PAYMENT_REPORTED',
   'PAYMENT_APPROVED',
   'PAYMENT_REJECTED',
@@ -41,12 +46,18 @@ export default async function notificationsFeedController(contexto) {
     'MEMBERSHIP_REQUESTED': {
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>`,
       class: 'notif-type-membership',
-      route: '/dashboard/requests'
+      // El admin revisa las solicitudes; el solicitante ve su estado en el perfil.
+      route: () => (permissions.isAdmin ? '/dashboard/requests' : '/dashboard/profile')
     },
     'MEMBERSHIP_APPROVED': {
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
       class: 'notif-type-membership',
       route: '/dashboard/profile'
+    },
+    'MEMBERSHIP_REJECTED': {
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
+      class: 'notif-type-membership',
+      route: () => (permissions.isAdmin ? '/dashboard/requests' : '/dashboard/profile')
     },
     'PAYMENT_REPORTED': {
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`,
@@ -88,6 +99,10 @@ export default async function notificationsFeedController(contexto) {
       route: '/dashboard/resumen'
     }
   };
+
+  // Filas históricas del Worker con el nombre viejo.
+  configMap['MEMBER_APPROVED'] = configMap['MEMBERSHIP_APPROVED'];
+  configMap['MEMBER_REJECTED'] = configMap['MEMBERSHIP_REJECTED'];
 
   /**
    * Algunas rutas dependen del rol o del documento (ej. ver el recibo del pago
@@ -229,6 +244,17 @@ export default async function notificationsFeedController(contexto) {
 
       renderPagination();
       document.querySelector('.notifications-feed-module')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      // Al abrir la bandeja se considera leida hasta ahora y se apaga el punto
+      // rojo del navigator. Si falla, la bandeja sigue funcionando.
+      if (isD1()) {
+        try {
+          await d1MarkNotificationsRead();
+          document.getElementById('nav-notifications')?.classList.remove('has-updates');
+        } catch (error) {
+          console.warn('No se pudo marcar notificaciones como leídas:', error.message);
+        }
+      }
     } catch (error) {
       console.error('Error al cargar notificaciones accionables:', error);
       container.innerHTML = '<div class="loading-state">Error al cargar la bandeja.</div>';

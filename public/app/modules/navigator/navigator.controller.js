@@ -1,6 +1,6 @@
 import { router } from '/router.js';
 import { db, collection, query, where, onSnapshot } from '../../core/firebase.js';
-import { isD1, d1PendingCounts } from '../../core/api.js';
+import { isD1, d1PendingCounts, d1UnreadNotificationCount } from '../../core/api.js';
 import { getInternalPath, getFriendlyPath, t } from '../../core/i18n.js';
 import { getAuthObjectURL } from '../../core/r2.js';
 import { injectIcons } from '../../utils/icons.js';
@@ -258,6 +258,23 @@ export default async function navigator(contexto) {
     const updateBadge = (total) => {
       notificationElement.classList.toggle('has-updates', total > 0);
     };
+
+    if (!permissions.isAdmin) {
+      if (isD1()) {
+        // Residentes: punto rojo si hay notificaciones posteriores a su
+        // ultima lectura. El admin conserva el conteo de pendientes por revisar.
+        const poll = async () => {
+          try {
+            updateBadge(await d1UnreadNotificationCount());
+          } catch (error) {
+            console.warn('⚠️ Error al consultar notificaciones (D1):', error.message);
+          }
+        };
+        poll();
+        notifier._d1Interval = setInterval(poll, 60000);
+      }
+      return;
+    }
 
     if (permissions.isAdmin) {
       if (isD1()) {

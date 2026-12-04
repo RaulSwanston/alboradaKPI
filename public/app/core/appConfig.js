@@ -284,7 +284,10 @@ export const appConfig = {
         capabilities: ["services.view_all"]
       },
       pending: {
-        allowedModules: ["navigator", "topbar", "breadcrumbs", "profile"],
+        // El solicitante (pendiente o rechazado) no tiene membresía activa, pero
+        // sí debe poder leer sus propias notificaciones de vinculación. El
+        // backend limita el feed a las actividades donde él es la audiencia.
+        allowedModules: ["navigator", "topbar", "breadcrumbs", "profile", "notificationsFeed"],
         capabilities: []
       },
       support: {
@@ -400,9 +403,11 @@ export const appConfig = {
         labelKey: "navigation.notifications",
         path: "/dashboard/notifications",
         icon: "bell",
-        roles: ["admin", "resident"],
+        // `pending` cubre a quien envió una solicitud y aún no fue aprobado, y
+        // a quien fue rechazado: ambos deben ver su notificación de vinculación.
+        roles: ["admin", "resident", "pending"],
         items: [
-          { labelKey: "navigation.catalog", path: "/dashboard/notifications", icon: "bell", roles: ["admin", "resident", "guest"] },
+          { labelKey: "navigation.catalog", path: "/dashboard/notifications", icon: "bell", roles: ["admin", "resident", "guest", "pending"] },
         ]
       },
       // {
