@@ -98,12 +98,12 @@
   background: white;
   border: 1px solid var(--color-gurkha-100);
   border-radius: 1rem;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
 .admin-roles-card:hover {
+  /* Solo resalta el borde; el fondo se mantiene blanco. */
   border-color: var(--color-primary);
-  background: var(--color-gurkha-50);
 }
 
 .admin-roles-person {
