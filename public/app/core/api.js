@@ -752,6 +752,7 @@ export async function d1CreatePaymentNotification(data) {
     paymentDate: toEpochMs(data.paymentDate),
     method: data.paymentMethod || null,
     notes: data.notes || null,
+    incomeTypeId: data.incomeTypeId || null,
     appliedTo: (data.appliedTo || []).map((l) => ({ chargeId: l.transactionId, amountCents: toCents(l.amount), description: l.description })),
     attachments: data.attachments || null,
   });
@@ -783,6 +784,7 @@ function mapNotification(n) {
     status: n.status,
     notes: n.notes,
     paymentMethod: n.method,
+    incomeTypeId: n.income_type_id ?? null,
     paymentDate: toDate(n.payment_date),
     reportDate: toDate(n.report_date ?? n.created_at),
     reviewedBy: n.processed_by,
@@ -792,8 +794,12 @@ function mapNotification(n) {
     voucherNumber: n.payment_number ?? null
   };
 }
-export async function d1ApprovePaymentNotification(id, admin) {
-  return apiSend('POST', `payment-notifications/${encodeURIComponent(id)}/approve`, { adminUid: admin?.uid, adminName: admin?.name });
+export async function d1ApprovePaymentNotification(id, admin, overrides = {}) {
+  return apiSend('POST', `payment-notifications/${encodeURIComponent(id)}/approve`, {
+    adminUid: admin?.uid,
+    adminName: admin?.name,
+    incomeTypeId: overrides?.incomeTypeId || null
+  });
 }
 export async function d1RejectPaymentNotification(id, reason, admin) {
   return apiSend('POST', `payment-notifications/${encodeURIComponent(id)}/reject`, { reason, adminUid: admin?.uid, adminName: admin?.name });

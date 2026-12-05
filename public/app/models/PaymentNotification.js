@@ -273,7 +273,7 @@ export default class PaymentNotification {
   static async approve(id, adminData, overrides = {}) {
     if (isD1()) {
       try {
-        const result = await d1ApprovePaymentNotification(id, adminData);
+        const result = await d1ApprovePaymentNotification(id, adminData, overrides);
         return { transactionId: result.paymentId, voucherNumber: result.number || '' };
       } catch (error) {
         console.error("[PaymentNotification] Error D1 al aprobar:", error);
