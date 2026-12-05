@@ -114,6 +114,21 @@ const cents = (v) => Math.round(Number(v ?? 0)) / 100;
 const toCents = (v) => Math.round(Number(v ?? 0) * 100);
 const toDate = (ms) => new Date(Number(ms ?? 0));
 
+/**
+ * Fecha del formulario → epoch ms. El input entrega `YYYY-MM-DD`; `Number()`
+ * de eso es `NaN` y el Worker terminaba guardando la fecha de hoy. Se usa
+ * mediodía local para que la conversión a UTC no cambie de día.
+ */
+const toEpochMs = (value) => {
+  if (value instanceof Date) return value.getTime();
+  const onlyDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ''));
+  if (onlyDate) {
+    return new Date(Number(onlyDate[1]), Number(onlyDate[2]) - 1, Number(onlyDate[3]), 12, 0, 0).getTime();
+  }
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+};
+
 /* ------------------------------------------------------------------ */
 /* Unidades (legacy: documentos de la colección `properties`)          */
 /* ------------------------------------------------------------------ */
@@ -734,7 +749,7 @@ export async function d1CreatePaymentNotification(data) {
     unitId: data.propertyId,
     residentUid: data.residentUid,
     amountCents: toCents(data.amount),
-    paymentDate: (data.paymentDate?.getTime?.() ?? data.paymentDate) || undefined,
+    paymentDate: toEpochMs(data.paymentDate),
     method: data.paymentMethod || null,
     notes: data.notes || null,
     appliedTo: (data.appliedTo || []).map((l) => ({ chargeId: l.transactionId, amountCents: toCents(l.amount), description: l.description })),

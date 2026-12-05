@@ -649,7 +649,9 @@ export default async function paymentReportController(contexto) {
       // 1. Subir Imagen
       const { blob, ext } = await compressImageFile(selectedFile);
       const key = buildPropertyUploadKey(currentPropertyId, user.uid, 'comprobante', ext);
-      const { url: downloadUrl, key: receiptKey } = await uploadFileToR2WithKey(blob, key);
+      // `storedKey` lleva el prefijo del condominio (residencial-alborada/052/…):
+      // es la forma que el Worker acepta para registrar el adjunto.
+      const { url: downloadUrl, storedKey } = await uploadFileToR2WithKey(blob, key);
 
       // 2. Crear Notificación con el desglose ya validado
       const reportData = {
@@ -659,7 +661,7 @@ export default async function paymentReportController(contexto) {
         paymentDate: dateInput.value,
         status: 'pending_verification',
         receiptUrl: downloadUrl,
-        attachments: [{ key: receiptKey, name: selectedFile.name, mime: selectedFile.type || null, size: selectedFile.size || null }],
+        attachments: [{ key: storedKey, name: selectedFile.name, mime: selectedFile.type || null, size: selectedFile.size || null }],
         appliedTo: appliedTo,
         excessAmount: Math.max(0, remainingToApply),
         paymentMethod: document.getElementById('paymentMethod').value || 'transfer',

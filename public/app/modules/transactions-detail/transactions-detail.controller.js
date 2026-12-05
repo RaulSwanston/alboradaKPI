@@ -748,7 +748,8 @@ export default async function transactionsDetailController(contexto) {
     const uploaded = await uploadFileToR2WithKey(blob, key);
     return {
       url: uploaded.url,
-      key: uploaded.key,
+      // `storedKey` incluye el condominio; el Worker rechaza la clave sin prefijo.
+      key: uploaded.storedKey,
       name: receiptFile.name,
       mime: receiptFile.type || null,
       size: receiptFile.size || null,
