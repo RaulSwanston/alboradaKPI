@@ -142,7 +142,7 @@ export default async function paymentHistoryController(contexto) {
               <span class="history-label">${t('paymentHistory.receiptNumber')}</span>
               <span class="history-value">#${escapeHtml(report.voucherNumber)}</span>
             </div>` : ''}
-            ${report.status === 'approved' && report.reviewedAt ? `
+            ${report.status !== 'pending_verification' && report.reviewedAt ? `
             <div class="history-row">
               <span class="history-label">${t('paymentHistory.reviewed')}</span>
               <span class="history-value">${formatDateTime(report.reviewedAt)}</span>

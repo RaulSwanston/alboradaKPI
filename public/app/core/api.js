@@ -786,8 +786,10 @@ function mapNotification(n) {
     paymentDate: toDate(n.payment_date),
     reportDate: toDate(n.report_date ?? n.created_at),
     reviewedBy: n.processed_by,
+    reviewedAt: n.processed_at ? toDate(n.processed_at) : null,
+    rejectionReason: n.processed_note ?? null,
     paymentTransactionId: n.payment_id,
-    voucherNumber: null
+    voucherNumber: n.payment_number ?? null
   };
 }
 export async function d1ApprovePaymentNotification(id, admin) {

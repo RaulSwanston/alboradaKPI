@@ -230,7 +230,7 @@ export default async function paymentApprovalController(contexto) {
             { uid: user.uid, name: user.displayName || user.email },
             overrides
           );
-          alert(t('paymentApproval.approveSuccess', { voucher: result.voucherNumber }));
+          showToast(t('paymentApproval.approveSuccess', { voucher: result.voucherNumber || '—' }), 'success');
           await loadPending();
         } catch (error) {
           console.error("Error al aprobar:", error);
