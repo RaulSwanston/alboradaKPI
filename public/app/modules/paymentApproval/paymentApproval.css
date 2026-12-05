@@ -347,3 +347,14 @@
 .hidden {
   display: none;
 }
+
+/* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio.
+   El HTML del módulo tiene dos raíces (sección + modal), así que mosaic.js lo
+   envuelve en `.module-paymentApproval`; se cubren ambos casos. El wrapper
+   interno conserva su max-width de 900px: una sola columna centrada. --- */
+@media (min-width: 992px) {
+  [data-content="dashboard"] > .module-paymentApproval,
+  [data-content="dashboard"] > .payment-approval-wrapper {
+    grid-column: 1 / -1;
+  }
+}

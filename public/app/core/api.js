@@ -779,6 +779,7 @@ function mapNotification(n) {
     propertyId: n.unit_id,
     amount: cents(n.amount_cents),
     residentUid: n.resident_uid,
+    residentName: n.resident_name ?? null,
     status: n.status,
     notes: n.notes,
     paymentMethod: n.method,
