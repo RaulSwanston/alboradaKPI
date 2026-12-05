@@ -93,6 +93,14 @@
                         <input type="number" id="config-receipt-next" class="form-input" min="1" step="1" placeholder="19122">
                         <small class="config-help-text"><!-- ::i18n.configManager.general.nextReceiptNumberHelp --></small>
                     </div>
+                    <div class="form-group">
+                        <label class="config-label" for="config-receipt-format"><!-- ::i18n.configManager.general.receiptFormat --></label>
+                        <select id="config-receipt-format" class="form-select">
+                            <option value="numeric"><!-- ::i18n.configManager.general.receiptFormatNumeric --></option>
+                            <option value="prefixed"><!-- ::i18n.configManager.general.receiptFormatPrefixed --></option>
+                        </select>
+                        <small class="config-help-text"><!-- ::i18n.configManager.general.receiptFormatHelp --></small>
+                    </div>
                 </div>
             </section>
         </div>
@@ -118,8 +126,8 @@
                 </div>
             </section>
 
-            <!-- GESTIÓN DE USUARIOS: ASIGNACIÓN DE ROLES -->
-            <section class="card p-md shadow-sm mt-lg">
+            <!-- GESTIÓN DE USUARIOS: ROLES DE PLATAFORMA Y ACCESO -->
+            <section class="card p-md shadow-sm mt-lg" id="user-management-section">
                 <div class="config-pane-header">
                     <h2 class="config-section-title"><!-- ::i18n.configManager.roles.userManagementTitle --></h2>
                 </div>

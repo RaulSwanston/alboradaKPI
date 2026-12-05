@@ -92,14 +92,18 @@
       "signatureHelp": "This signature will appear on physical-format receipts (payments).",
       "nextReceiptNumber": "Next receipt number",
       "nextReceiptNumberHelp": "Enter the next number. The app increments it automatically for every approved payment. It cannot be lower than or equal to the last issued number.",
-      "nextReceiptNumberError": "The next receipt number must be a positive integer greater than the last issued number."
+      "nextReceiptNumberError": "The next receipt number must be a positive integer greater than the last issued number.",
+      "receiptFormat": "Receipt number format",
+      "receiptFormatHelp": "Choose how the receipt number is displayed when a payment is issued. The counter is the same in both cases.",
+      "receiptFormatNumeric": "Number only (e.g. 19582)",
+      "receiptFormatPrefixed": "With prefix and date (e.g. REC-20261205-019582)"
     },
     "roles": {
       "title": "Roles and Permissions",
       "addRole": "Add Role",
       "loading": "Loading permissions matrix...",
       "moduleColumn": "Module",
-      "userManagementTitle": "User Role Assignment",
+      "userManagementTitle": "Platform roles and access",
       "searchPlaceholder": "Search user by email or name...",
       "noUsersFound": "No users found.",
       "roleLabel": "Role:",
@@ -162,7 +166,7 @@
       "matrixHelp": "This matrix configures module visibility in the SPA. It does not grant permissions or replace Worker authorization.",
       "enforceLabel": "Apply the matrix to navigation and modules",
       "enforceHelp": "When disabled, the matrix is only a reference and the previous visibility is kept.",
-      "directoryHelp": "The directory shows users synchronized in D1, not every Firebase Authentication identity. Condominium and platform roles are managed separately. A condominium administrator only sees people with a membership in their condominium.",
+      "directoryHelp": "The directory shows users synchronized in D1, not every Firebase Authentication identity. Platform roles and account status are managed here; condominium roles are assigned in Residents.",
       "accessHelp": "Only a platform administrator can disable or reactivate an account. The block does not delete identity, memberships, or history."
     },
     "views": {

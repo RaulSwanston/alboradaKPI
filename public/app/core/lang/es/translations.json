@@ -627,14 +627,18 @@
       "signatureHelp": "Esta firma aparecerá en los recibos con formato físico (pagos).",
       "nextReceiptNumber": "Próximo número de recibo",
       "nextReceiptNumberHelp": "Escribe el número que sigue. La app lo incrementa automáticamente en cada pago aprobado. No puede ser menor o igual al último emitido.",
-      "nextReceiptNumberError": "El próximo número de recibo debe ser un entero positivo y mayor que el último emitido."
+      "nextReceiptNumberError": "El próximo número de recibo debe ser un entero positivo y mayor que el último emitido.",
+      "receiptFormat": "Formato del número de recibo",
+      "receiptFormatHelp": "Elige cómo se mostrará el folio al emitir un pago. El contador es el mismo en ambos casos.",
+      "receiptFormatNumeric": "Solo número (ej. 19582)",
+      "receiptFormatPrefixed": "Con prefijo y fecha (ej. REC-20261205-019582)"
     },
     "roles": {
       "title": "Roles y Permisos",
       "addRole": "Añadir Rol",
       "loading": "Cargando matriz de permisos...",
       "moduleColumn": "Módulo",
-      "userManagementTitle": "Asignación de Roles a Usuarios",
+      "userManagementTitle": "Roles de plataforma y acceso",
       "searchPlaceholder": "Buscar usuario por email o nombre...",
       "noUsersFound": "No se encontraron usuarios.",
       "roleLabel": "Rol:",
@@ -697,7 +701,7 @@
       "matrixHelp": "Esta matriz configura la visibilidad de módulos en la SPA. No concede permisos ni sustituye la autorización del Worker.",
       "enforceLabel": "Aplicar la matriz a la navegación y a los módulos",
       "enforceHelp": "Si se desactiva, la matriz queda solo como referencia y se mantiene la visibilidad anterior.",
-      "directoryHelp": "El directorio muestra usuarios sincronizados en D1, no todas las identidades de Firebase Authentication. Los roles del condominio y de plataforma se administran por separado. Un administrador del condominio solo ve personas con membresía en su condominio.",
+      "directoryHelp": "El directorio muestra usuarios sincronizados en D1, no todas las identidades de Firebase Authentication. Aquí se administran los roles de plataforma y el estado de la cuenta; los roles del condominio se asignan en Residentes.",
       "accessHelp": "Solo un administrador de plataforma puede desactivar o reactivar una cuenta. El bloqueo no elimina su identidad, membresías ni historial."
     },
     "views": {

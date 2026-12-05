@@ -64,6 +64,7 @@ export default async function configManagerController(contexto) {
     const languageSelect = document.getElementById('config-language');
     const appNameInput = document.getElementById('config-app-name');
     const receiptNextInput = document.getElementById('config-receipt-next');
+    const receiptFormatSelect = document.getElementById('config-receipt-format');
     const matrixContainer = document.getElementById('roles-matrix-container');
     const accessControlEnforce = document.getElementById('access-control-enforce');
     const viewSelector = document.getElementById('config-view-selector');
@@ -322,6 +323,13 @@ export default async function configManagerController(contexto) {
         }
         if (appNameInput) appNameInput.oninput = (e) => localConfig.branding.appName = e.target.value;
         if (languageSelect) languageSelect.onchange = (e) => localConfig.systemDefaults.language = e.target.value;
+        if (receiptFormatSelect) {
+            localConfig.receipts = localConfig.receipts || {};
+            receiptFormatSelect.value = localConfig.receipts.receiptFormat || 'numeric';
+            receiptFormatSelect.onchange = (e) => {
+                localConfig.receipts.receiptFormat = e.target.value;
+            };
+        }
         loadReceiptCounter();
     };
 
@@ -607,8 +615,6 @@ export default async function configManagerController(contexto) {
 
         const html = users.map(user => {
             const pending = pendingUserUpdates[user.id] || {};
-            const savedMembershipRole = ['active', 'suspended'].includes(user.membershipStatus) ? user.membershipRole : '';
-            const membershipRole = pending.membershipRole ?? savedMembershipRole ?? '';
             const savedPlatformRole = user.platformAdminDenied && user.platformRole === 'admin'
                 ? 'denied'
                 : user.platformRole ?? (user.platformAdminDenied ? 'denied' : 'none');
@@ -646,13 +652,6 @@ export default async function configManagerController(contexto) {
                         </div>
                     </div>
                     <div class="user-role-control">
-                        <label class="user-role-label">${t('configManager.roles.membershipRoleLabel')}
-                            <select class="user-role-select" data-uid="${userId}" data-scope="membership" ${isSelf ? 'disabled' : ''}>
-                                ${membershipRole ? '' : `<option value="" disabled selected>${membershipStatus}</option>`}
-                                ${MEMBERSHIP_ROLE_OPTIONS.map(role => `<option value="${role.id}" ${membershipRole === role.id ? 'selected' : ''}>${t(role.labelKey)}</option>`).join('')}
-                            </select>
-                            ${isSelf ? `<span class="user-role-note">${t('configManager.roles.selfRoleRestriction')}</span>` : ''}
-                        </label>
                         ${canManagePlatformRoles ? `<label class="user-role-label">${t('configManager.roles.platformRoleLabel')}
                             <select class="user-role-select" data-uid="${userId}" data-scope="platform" ${isSelf ? 'disabled' : ''}>
                                 <option value="none" disabled ${platformRole === 'none' ? 'selected' : ''}>${t('configManager.roles.nonePlatform')}</option>
@@ -677,11 +676,10 @@ export default async function configManagerController(contexto) {
         resultsContainer.querySelectorAll('.user-role-select').forEach(select => {
             select.onchange = (e) => {
                 const uid = e.target.dataset.uid;
-                const field = e.target.dataset.scope === 'membership' ? 'membershipRole' : 'platformRole';
                 const card = e.target.closest('.user-role-card');
-                pendingUserUpdates[uid] = { ...pendingUserUpdates[uid], [field]: e.target.value };
+                pendingUserUpdates[uid] = { ...pendingUserUpdates[uid], platformRole: e.target.value };
                 card.classList.add('has-pending-change');
-                console.log(`⏳ Cambio pendiente: Usuario ${uid} -> ${field} ${e.target.value}`);
+                console.log(`⏳ Cambio pendiente: Usuario ${uid} -> platformRole ${e.target.value}`);
             };
         });
 
@@ -989,7 +987,14 @@ export default async function configManagerController(contexto) {
     initGeneralSettings();
     renderPermissionsMatrix();
     initRoleActions();
-    initUserManagement();
+    // Esta tarjeta administra roles de plataforma y acceso global: solo tiene
+    // sentido para un administrador de plataforma. Los roles del condominio
+    // se asignan en la vista de Residentes (módulo adminRoles).
+    if (canManagePlatformRoles) {
+        initUserManagement();
+    } else {
+        document.getElementById('user-management-section')?.classList.add('hidden');
+    }
     initViewSelector();
     initLogoEvents();
     initSignatureEvents();
@@ -1030,16 +1035,13 @@ export default async function configManagerController(contexto) {
                 }
                 selectedSignatureFile = null;
 
-                // 2. Roles independientes del condominio y de plataforma.
+                // 2. Roles de plataforma (los del condominio se asignan en Residentes).
                 // allSettled permite conservar para reintento solo los cambios
                 // que fallaron, en lugar de dejar un estado parcial silencioso.
                 const pendingEntries = Object.entries(pendingUserUpdates);
                 if (pendingEntries.length > 0) {
                     const results = await Promise.all(pendingEntries.map(async ([uid, updates]) => {
                         const operations = [];
-                        if (Object.prototype.hasOwnProperty.call(updates, 'membershipRole')) {
-                            operations.push(User.updateMembershipRole(uid, updates.membershipRole));
-                        }
                         if (Object.prototype.hasOwnProperty.call(updates, 'platformRole')) {
                             const role = updates.platformRole === 'denied' ? null : updates.platformRole;
                             operations.push(User.updatePlatformRole(uid, role));

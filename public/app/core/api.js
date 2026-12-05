@@ -1005,7 +1005,8 @@ function settingsToAppConfig(s) {
     receipts: {
       adminSignatureUrl: s.admin_signature_url ?? '',
       adminSignatureUid: s.admin_signature_uid ?? '',
-      adminSignatureEmail: s.admin_signature_email ?? ''
+      adminSignatureEmail: s.admin_signature_email ?? '',
+      receiptFormat: s.receipt_format ?? 'numeric'
     },
     adminSignatureUid: s.admin_signature_uid ?? '',
     adminSignatureEmail: s.admin_signature_email ?? ''
@@ -1059,6 +1060,7 @@ function appConfigToSettings(c) {
     adminSignatureUrl: c?.receipts?.adminSignatureUrl ?? c?.adminSignatureUrl,
     adminSignatureUid: c?.adminSignatureUid ?? c?.receipts?.adminSignatureUid,
     adminSignatureEmail: c?.adminSignatureEmail ?? c?.receipts?.adminSignatureEmail,
+    receiptFormat: c?.receipts?.receiptFormat,
     moduleRegistry: c?.moduleRegistry,
     accessControl: c?.accessControl
   };
