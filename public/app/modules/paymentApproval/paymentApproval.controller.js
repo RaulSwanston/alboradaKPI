@@ -278,6 +278,10 @@ export default async function paymentApprovalController(contexto) {
 
   await loadPending();
 
+  // El modal de rechazo vive fuera de la lista: su icono no lo hidrataba
+  // `handleIcons(listEl)`, asi que se resuelve una sola vez aqui.
+  await handleIcons(rejectModal);
+
   return () => {
     disposeReceiptPreviews();
   };

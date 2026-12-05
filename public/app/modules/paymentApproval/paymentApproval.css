@@ -269,19 +269,86 @@
   outline-offset: 2px;
 }
 
-/* --- Modal de Rechazo --- */
+/* --- Modal de Rechazo ---
+   Esta vista no carga el CSS de otros modulos, asi que el modal se define
+   completo aqui. Sin estas reglas el overlay quedaba en el flujo normal y
+   aparecia debajo de las tarjetas en vez de sobre la pagina. */
+#rejection-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+/* El ID le gana a la clase .hidden: hace falta la regla explicita. */
+#rejection-modal.hidden {
+  display: none;
+}
+
 #rejection-modal .modal-content {
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 2rem;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 1.25rem;
 }
 
 #rejection-modal .modal-icon {
+  width: 3rem;
+  height: 3rem;
   color: var(--color-error);
+}
+
+#rejection-modal .modal-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+#rejection-modal .config-label {
+  align-self: flex-start;
+  display: block;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 #rejection-modal .form-textarea {
   width: 100%;
   min-height: 100px;
+  padding: 1rem;
+  border: 1px solid var(--color-gurkha-200);
+  border-radius: 0.75rem;
+  background-color: var(--color-gurkha-50);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  outline: none;
   resize: vertical;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#rejection-modal .form-textarea:focus {
+  border-color: var(--color-kaitoke-green-500);
+  box-shadow: 0 0 0 3px rgba(40, 191, 99, 0.1);
 }
 
 #rejection-modal .form-textarea.input-error {
