@@ -12,13 +12,14 @@
 }
 
 .request-card {
-  /* Tres columnas: unidad/fecha | usuario | acciones. */
+  /* Tres columnas: persona | unidad/fecha | acciones. */
   background: white;
   border: 1px solid var(--color-gurkha-100);
   border-radius: 1rem;
   padding: 1rem 1.25rem;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  grid-template-areas: "person property actions";
   align-items: center;
   gap: 1rem;
   cursor: pointer;
@@ -26,34 +27,98 @@
 }
 
 /* Sin hover: en escritorio la tarjeta permanece estática. Solo al pulsar
-   (tap/click) se resalta el borde en verde mientras se mantiene presionada. */
+   (tap/click) o al seleccionarla se resalta el borde en verde. */
 .request-card:active,
 .request-card.is-selected {
   border-color: var(--color-primary);
 }
 
-.request-property {
-  /* Unidad y fecha apiladas: la fecha queda debajo de "Casa ...". */
+/* --- Persona: avatar + nombre/correo (como admin-roles-card) --- */
+
+.request-person {
+  grid-area: person;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.request-avatar {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid white;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  /* Skeleton mientras no hay foto de perfil. */
+  background: linear-gradient(
+    90deg,
+    var(--color-gurkha-100) 25%,
+    var(--color-gurkha-50) 37%,
+    var(--color-gurkha-100) 63%
+  );
+  background-size: 400% 100%;
+  animation: request-avatar-shimmer 1.6s ease infinite;
+}
+
+@keyframes request-avatar-shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+.request-avatar-img {
+  display: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.request-avatar.has-photo {
+  background: var(--color-gurkha-100);
+  animation: none;
+}
+
+.request-avatar.has-photo .request-avatar-img {
+  display: block;
 }
 
 .user-info {
   display: flex;
   flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
 }
 
 .user-name {
   font-weight: 600;
-  color: var(--text-primary);
-  font-size: 1.1rem;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-email {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Unidad y fecha --- */
+
+.request-property {
+  grid-area: property;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
 .property-target {
@@ -62,7 +127,7 @@
   gap: 0.5rem;
   color: var(--color-primary);
   font-weight: 500;
-  background: var(--bg-hero);
+  background: var(--color-gurkha-50);
   padding: 0.5rem 0.75rem;
   border-radius: 8px;
   width: fit-content;
@@ -75,36 +140,94 @@
 
 .request-date {
   font-size: 0.75rem;
-  color: var(--text-secondary);
+  color: var(--color-text-secondary);
   opacity: 0.8;
 }
 
+/* --- Acciones --- */
+
 .request-actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   justify-self: end;
 }
 
-.loading-state, .empty-state {
+.request-card .btn-reject,
+.request-card .btn-approve {
+  padding: 0.6rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.request-card .btn-reject {
+  background: white;
+  border-color: var(--color-gurkha-200);
+  color: var(--color-text-secondary);
+}
+
+.request-card .btn-reject:hover:not(:disabled) {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.request-card .btn-approve {
+  background: var(--color-kaitoke-green-600);
+  border-color: var(--color-kaitoke-green-600);
+  color: white;
+}
+
+.request-card .btn-approve:hover:not(:disabled) {
+  background: var(--color-kaitoke-green-700);
+  border-color: var(--color-kaitoke-green-700);
+}
+
+.request-card .btn-reject:disabled,
+.request-card .btn-approve:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --- Estados --- */
+
+.loading-state,
+.empty-state {
   grid-column: 1 / -1;
   text-align: center;
   padding: 3rem;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-  border: 2px dashed var(--card-border);
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 2px dashed var(--color-border);
   border-radius: 12px;
 }
 
-/* En pantallas angostas las tres columnas se apilan. */
+/* --- Móvil: máximo dos filas (persona + unidad | acciones) --- */
+
 @media (max-width: 720px) {
   .request-card {
-    grid-template-columns: 1fr;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "person property"
+      "actions actions";
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .request-property {
+    max-width: 150px;
+  }
+
+  .request-date {
+    white-space: normal;
   }
 
   .request-actions {
-    justify-self: end;
+    justify-self: stretch;
+    justify-content: flex-end;
   }
 }
 

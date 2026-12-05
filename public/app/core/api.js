@@ -835,6 +835,7 @@ export async function d1MembershipRequests({ status = null } = {}) {
     requestedUnitName: r.requested_unit_name,
     userName: r.user_name,
     userEmail: r.user_email,
+    userPhotoUrl: r.user_photo_url ?? null,
     relationship: r.relationship,
     status: r.status,
     visibleToUser: Boolean(r.visible_to_user),

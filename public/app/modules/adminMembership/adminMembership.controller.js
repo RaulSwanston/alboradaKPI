@@ -69,6 +69,23 @@ export default async function adminMembershipController(contexto) {
         card.querySelector('.user-name').textContent = data.userName;
         card.querySelector('.user-email').textContent = data.userEmail;
         card.querySelector('.property-name').textContent = data.requestedPropertyName;
+
+        // Avatar: foto real si existe; si no, queda el skeleton con shimmer.
+        const avatar = card.querySelector('.request-avatar');
+        const avatarImg = card.querySelector('.request-avatar-img');
+        if (avatarImg && data.userPhotoUrl) {
+          avatarImg.src = data.userPhotoUrl;
+          avatarImg.alt = data.userName ? `Foto de ${data.userName}` : 'Foto de perfil';
+          avatarImg.hidden = false;
+          avatar.classList.add('has-photo');
+          // Si la URL falla, se vuelve al skeleton.
+          avatarImg.addEventListener('error', () => {
+            avatarImg.hidden = true;
+            avatarImg.removeAttribute('src');
+            avatar.classList.remove('has-photo');
+          }, { once: true });
+        }
+
         const createdAt = data.createdAt?.toDate?.() ?? data.createdAt;
         card.querySelector('.request-date').textContent = createdAt
           ? new Date(createdAt).toLocaleString()
