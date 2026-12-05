@@ -528,19 +528,9 @@
   color: var(--color-text-primary);
 }
 
-.unlink-modal-item-arrow {
-  display: flex;
-  color: var(--color-gurkha-400);
-}
-
-.unlink-modal-item-arrow svg {
-  width: 1rem;
-  height: 1rem;
-}
-
 .unlink-modal-all {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.6rem;
   padding: 0.85rem 1rem;
   border: 1px dashed rgba(220, 53, 69, 0.35);
@@ -552,7 +542,7 @@
 }
 
 .unlink-modal-all input {
-  margin-top: 0.15rem;
+  margin-top: 0;
   accent-color: var(--color-error);
 }
 

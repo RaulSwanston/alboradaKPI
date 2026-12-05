@@ -371,9 +371,6 @@ export default async function adminRolesController(contexto) {
           <label class="unlink-modal-item">
             <input type="radio" name="unlink-target" value="${escapeHtml(unit.id)}">
             <span class="unlink-modal-item-name">${escapeHtml(unit.name || `Unidad ${unit.id}`)}</span>
-            <span class="unlink-modal-item-arrow" aria-hidden="true">
-              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </span>
           </label>
         `).join('')
       : `<p class="unlink-modal-empty">${escapeHtml(t('adminRoles.unlinkNoUnits'))}</p>`;
