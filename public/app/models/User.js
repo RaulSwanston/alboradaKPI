@@ -1,5 +1,5 @@
 import { db, collection, getCountFromServer, query, where, doc, getDoc, setDoc, getDocs, orderBy, limit, startAfter, updateDoc } from "../core/firebase.js";
-import { isD1, d1GetUserProfile, d1ListUsers, d1QueryUsers, d1UpdateUserProfile, d1UpdateMembershipRole, d1UpdatePlatformRole, d1SetUserAccess } from "../core/api.js";
+import { isD1, d1GetUserProfile, d1ListUsers, d1QueryUsers, d1UpdateUserProfile, d1UpdateMembershipRole, d1UpdatePlatformRole, d1SetUserAccess, d1UnlinkResidentUnit, d1UnlinkResident } from "../core/api.js";
 
 /**
  * La clase User gestiona la interacción con la colección 'users' en Firestore.
@@ -153,6 +153,20 @@ export default class User {
     if (!isD1()) throw new Error('La gestión de acceso requiere el backend D1.');
     try { return await d1SetUserAccess(uid, enabled); }
     catch (error) { console.error(`[User] Error D1 al cambiar acceso de ${uid}:`, error); throw error; }
+  }
+
+  /** Desvincula a un usuario de una unidad concreta. */
+  static async unlinkUnit(uid, unitId) {
+    if (!isD1()) throw new Error('La desvinculación requiere el backend D1.');
+    try { return await d1UnlinkResidentUnit(uid, unitId); }
+    catch (error) { console.error(`[User] Error D1 al desvincular ${uid} de ${unitId}:`, error); throw error; }
+  }
+
+  /** Quita a un usuario del condominio (todas las unidades + membresía). */
+  static async unlinkMembership(uid) {
+    if (!isD1()) throw new Error('La desvinculación requiere el backend D1.');
+    try { return await d1UnlinkResident(uid); }
+    catch (error) { console.error(`[User] Error D1 al desvincular a ${uid}:`, error); throw error; }
   }
 
   /**

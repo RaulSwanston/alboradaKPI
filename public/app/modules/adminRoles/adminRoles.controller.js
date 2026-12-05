@@ -58,6 +58,7 @@ export default async function adminRolesController(contexto) {
   const filterSelect = document.getElementById('admin-roles-filter');
   const listContainer = document.getElementById('admin-roles-list');
   const pagination = document.getElementById('admin-roles-pagination');
+  const feedback = document.getElementById('admin-roles-feedback');
 
   if (!searchInput || !filterSelect || !listContainer || !pagination) {
     return;
@@ -82,9 +83,22 @@ export default async function adminRolesController(contexto) {
   let searchTerm = '';
   let sequence = 0;
   let debounceTimer = null;
+  let feedbackTimer = null;
   // Selección única: se conserva el uid aunque la lista se re-renderice al
   // buscar, filtrar o cambiar de página.
   let selectedUid = null;
+  // Personas de la página actual, para abrir el modal de desvinculación con
+  // sus unidades sin volver a pedir el directorio.
+  let usersByUid = new Map();
+
+  const showFeedback = (message, isError = false) => {
+    if (!feedback) return;
+    feedback.textContent = message;
+    feedback.classList.toggle('is-error', isError);
+    feedback.hidden = false;
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 4000);
+  };
 
   filterSelect.innerHTML = [
     `<option value="all">${escapeHtml(t('adminRoles.allRoles'))}</option>`,
@@ -109,11 +123,22 @@ export default async function adminRolesController(contexto) {
     }
 
     const currentUid = contexto?.data?.user?.uid;
+    usersByUid = new Map(users.map((user) => [user.id, user]));
 
     listContainer.innerHTML = users.map((user) => {
       const uid = escapeHtml(user.id);
       const isSelf = user.id === currentUid;
       const status = user.membershipStatus || 'none';
+      const units = Array.isArray(user.units)
+        ? user.units
+        : (user.propertyIds ?? []).map((id) => ({ id, name: `Unidad ${id}` }));
+      const unitsLine = units.length
+        ? `<span class="admin-roles-units">${units.map((unit) => escapeHtml(unit.name || `Unidad ${unit.id}`)).join(' · ')}</span>`
+        : '';
+      const canUnlink = !isSelf && (status !== 'none' || units.length > 0);
+      const unlinkButton = canUnlink
+        ? `<button type="button" class="admin-roles-unlink" data-unlink>${escapeHtml(t('adminRoles.unlink'))}</button>`
+        : '';
       // Un membership `invited` todavía no tiene rol asignado: elegir uno lo activa.
       const savedRole = ['active', 'suspended'].includes(status) ? (user.membershipRole || '') : '';
       const placeholder = savedRole
@@ -131,6 +156,7 @@ export default async function adminRolesController(contexto) {
             <div class="admin-roles-info">
               <span class="admin-roles-name">${escapeHtml(user.displayName || t('configManager.roles.noName'))}</span>
               <span class="admin-roles-email">${escapeHtml(user.email || '')}</span>
+              ${unitsLine}
               ${statusBadge(status)}
             </div>
           </div>
@@ -142,6 +168,7 @@ export default async function adminRolesController(contexto) {
               </select>
             </label>
             <button type="button" class="admin-roles-save" data-save disabled>${escapeHtml(t('adminRoles.save'))}</button>
+            ${unlinkButton}
           </div>
           ${isSelf ? `<span class="admin-roles-note">${escapeHtml(t('adminRoles.selfRoleRestriction'))}</span>` : ''}
         </div>
@@ -300,6 +327,130 @@ export default async function adminRolesController(contexto) {
     }
   });
 
+  listContainer.addEventListener('click', (event) => {
+    const unlinkButton = event.target.closest('[data-unlink]');
+    if (!unlinkButton) return;
+    const card = unlinkButton.closest('.admin-roles-card');
+    const user = card ? usersByUid.get(card.dataset.uid) : null;
+    if (user) openUnlinkModal(user);
+  });
+
+  // --- Desvinculación (modal con selector de unidad) ---
+
+  const unlinkOverlay = document.getElementById('unlink-modal-overlay');
+  const unlinkTitle = document.getElementById('unlink-modal-title');
+  const unlinkSubtitle = document.getElementById('unlink-modal-subtitle');
+  const unlinkList = document.getElementById('unlink-modal-list');
+  const unlinkWarning = document.getElementById('unlink-modal-warning');
+  const unlinkConfirm = document.getElementById('unlink-modal-confirm');
+  const unlinkCancel = document.getElementById('unlink-modal-cancel');
+  const unlinkClose = document.getElementById('unlink-modal-close');
+  let unlinkTarget = null;
+
+  const closeUnlinkModal = () => {
+    if (!unlinkOverlay) return;
+    unlinkOverlay.hidden = true;
+    document.body.classList.remove('modal-open');
+    unlinkTarget = null;
+  };
+
+  const openUnlinkModal = (user) => {
+    if (!unlinkOverlay || !user) return;
+    unlinkTarget = user;
+    const units = Array.isArray(user.units)
+      ? user.units
+      : (user.propertyIds ?? []).map((id) => ({ id, name: `Unidad ${id}` }));
+    const person = user.displayName || user.email || t('configManager.roles.noName');
+
+    unlinkTitle.textContent = t('adminRoles.unlinkTitle');
+    unlinkSubtitle.textContent = t('adminRoles.unlinkSubtitle', { name: person });
+    unlinkList.innerHTML = units.length
+      ? units.map((unit) => `
+          <label class="unlink-modal-item">
+            <input type="radio" name="unlink-target" value="${escapeHtml(unit.id)}">
+            <span class="unlink-modal-item-name">${escapeHtml(unit.name || `Unidad ${unit.id}`)}</span>
+            <span class="unlink-modal-item-arrow" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </label>
+        `).join('')
+      : `<p class="unlink-modal-empty">${escapeHtml(t('adminRoles.unlinkNoUnits'))}</p>`;
+
+    unlinkWarning.hidden = true;
+    unlinkWarning.textContent = '';
+    if (user.membershipRole === 'owner' || user.membershipRole === 'admin') {
+      unlinkWarning.textContent = t('adminRoles.unlinkAdminWarning');
+      unlinkWarning.hidden = false;
+    }
+
+    const allRadio = unlinkOverlay.querySelector('input[value="__all__"]');
+    if (allRadio) allRadio.checked = false;
+    unlinkConfirm.disabled = true;
+    unlinkConfirm.textContent = t('adminRoles.unlinkConfirm');
+
+    unlinkOverlay.hidden = false;
+    document.body.classList.add('modal-open');
+  };
+
+  const updateUnlinkButton = () => {
+    const checked = unlinkOverlay?.querySelector('input[name="unlink-target"]:checked');
+    if (!unlinkConfirm) return;
+    unlinkConfirm.disabled = !checked;
+    unlinkConfirm.textContent = t(
+      checked?.value === '__all__' ? 'adminRoles.unlinkAllConfirm' : 'adminRoles.unlinkConfirm'
+    );
+  };
+
+  unlinkOverlay?.addEventListener('change', (event) => {
+    if (event.target.closest('input[name="unlink-target"]')) updateUnlinkButton();
+  });
+  unlinkClose?.addEventListener('click', closeUnlinkModal);
+  unlinkCancel?.addEventListener('click', closeUnlinkModal);
+  unlinkOverlay?.addEventListener('click', (event) => {
+    if (event.target === unlinkOverlay) closeUnlinkModal();
+  });
+  const onEscape = (event) => {
+    if (event.key === 'Escape' && unlinkOverlay && !unlinkOverlay.hidden) closeUnlinkModal();
+  };
+  document.addEventListener('keydown', onEscape);
+
+  unlinkConfirm?.addEventListener('click', async () => {
+    if (!unlinkTarget) return;
+    const checked = unlinkOverlay?.querySelector('input[name="unlink-target"]:checked');
+    if (!checked) return;
+
+    const target = unlinkTarget;
+    const isAll = checked.value === '__all__';
+    const originalLabel = unlinkConfirm.textContent;
+
+    unlinkConfirm.disabled = true;
+    unlinkCancel.disabled = true;
+    unlinkConfirm.textContent = t('adminRoles.unlinking');
+
+    try {
+      if (isAll) await User.unlinkMembership(target.id);
+      else await User.unlinkUnit(target.id, checked.value);
+
+      closeUnlinkModal();
+      showFeedback(t(
+        isAll ? 'adminRoles.unlinkAllDone' : 'adminRoles.unlinkDone',
+        { name: target.displayName || target.email || '' }
+      ));
+      await load(page);
+    } catch (error) {
+      console.error('[adminRoles] Error al desvincular:', error);
+      alert(
+        error?.code === 'LAST_PROPERTY_ADMIN'
+          ? t('adminRoles.lastAdminError')
+          : (error?.message || t('adminRoles.unlinkError'))
+      );
+      unlinkConfirm.textContent = originalLabel;
+      unlinkConfirm.disabled = false;
+    } finally {
+      unlinkCancel.disabled = false;
+    }
+  });
+
   // --- Búsqueda, filtro y paginación ---
 
   searchInput.addEventListener('input', () => {
@@ -331,5 +482,7 @@ export default async function adminRolesController(contexto) {
 
   return () => {
     clearTimeout(debounceTimer);
+    clearTimeout(feedbackTimer);
+    document.removeEventListener('keydown', onEscape);
   };
 }

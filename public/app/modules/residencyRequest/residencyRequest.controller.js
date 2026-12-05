@@ -1,5 +1,6 @@
 import Property from '../../models/Property.js';
 import MembershipRequest from '../../models/MembershipRequest.js';
+import Membership from '../../models/Membership.js';
 
 /**
  * Controlador para el módulo de Solicitud de Residencia.
@@ -22,9 +23,13 @@ export default async function residencyRequestController(contexto) {
   const requestStatusContainer = document.getElementById('request-status-container');
   const requestStatusList = document.getElementById('request-status-list');
   const btnShowSearch = document.getElementById('btn-show-search');
+  const currentLinkContainer = document.getElementById('current-link-container');
+  const currentLinkList = document.getElementById('current-link-list');
 
   let selectedProperties = new Map();
   let requestedPropertyIds = new Set();
+  let currentUnitIds = new Set();
+  let pendingUnlink = null;
   let searchTimer = null;
   let searchSequence = 0;
 
@@ -97,14 +102,67 @@ export default async function residencyRequestController(contexto) {
   // --- Lógica Inicial ---
   residencyCard.classList.remove('hidden');
 
+  /**
+   * Vínculo vigente: rol y unidades activas. Un vínculo directo (sin
+   * solicitud) también debe poder desvincularse, por eso se pinta aparte de
+   * las solicitudes.
+   */
+  const renderCurrentLinks = async () => {
+    if (!currentLinkContainer || !currentLinkList) return;
+    try {
+      const { units } = await Membership.getMine();
+      currentUnitIds = new Set(units.map((unit) => unit.unitId));
+
+      if (units.length === 0) {
+        currentLinkContainer.classList.add('hidden');
+        currentLinkList.innerHTML = '';
+        return;
+      }
+
+      currentLinkList.innerHTML = units.map((unit, index) => {
+        const name = unit.name || `Unidad ${unit.unitId}`;
+        const since = unit.validFrom instanceof Date && !Number.isNaN(unit.validFrom.getTime())
+          ? ` · Desde ${unit.validFrom.toLocaleDateString()}`
+          : '';
+        return `
+          <div class="mc-card" style="animation-delay:${index * 0.06}s">
+            <div class="mc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div class="mc-info">
+              <span class="mc-title">${escapeHtml(name)}</span>
+              <span class="mc-sub">${escapeHtml(unit.relationship || 'Residente')}${escapeHtml(since)}</span>
+            </div>
+            <button type="button" class="btn-unlink-mc" data-unit-id="${escapeHtml(unit.unitId)}" data-unit-name="${escapeHtml(name)}">Desvincularse</button>
+            <div class="mc-actions">
+              <span class="mc-badge mc-badge-approved">Vinculado</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      currentLinkContainer.classList.remove('hidden');
+    } catch (error) {
+      console.warn('⚠️ No se pudo cargar el vínculo actual:', error.message);
+      currentLinkContainer.classList.add('hidden');
+    }
+  };
+
   const checkStatus = async () => {
     // 1. Buscar solicitudes existentes del usuario mediante el modelo
     try {
       const requests = await MembershipRequest.getByUserId(user.uid);
-      const visibleRequests = requests.filter(r => r.visibleToUser !== false);
+      // Una solicitud aprobada de una unidad todavía vinculada duplicaría la
+      // tarjeta de "Vínculo actual": se omite.
+      const visibleRequests = requests
+        .filter(r => r.visibleToUser !== false)
+        .filter(r => !(r.status === 'approved' && currentUnitIds.has(r.requestedPropertyId)));
 
-      // Poblar Set de propiedades con solicitud activa
-      requestedPropertyIds = new Set(visibleRequests.map(r => r.requestedPropertyId));
+      // Poblar Set de propiedades con solicitud o vínculo activo
+      requestedPropertyIds = new Set([
+        ...currentUnitIds,
+        ...visibleRequests.map(r => r.requestedPropertyId)
+      ]);
 
       if (visibleRequests.length > 0) {
         const statusMap = {
@@ -149,6 +207,7 @@ export default async function residencyRequestController(contexto) {
 
   };
 
+  await renderCurrentLinks();
   await checkStatus();
 
   // --- Gestión de Chips (Manipulación Quirúrgica) ---
@@ -272,8 +331,9 @@ export default async function residencyRequestController(contexto) {
       selectedProperties.clear();
       selectedList.innerHTML = '';
       updateUIState();
-      
-      await checkStatus(); 
+
+      await renderCurrentLinks();
+      await checkStatus();
       hideFormContainer();
     } catch (error) {
       console.error("Error al enviar solicitudes:", error);
@@ -296,7 +356,9 @@ export default async function residencyRequestController(contexto) {
       await MembershipRequest.dismiss(requestId, user.uid);
       // Remover propiedad del Set para permitir re-solicitud
       const propertyId = btn.dataset.propertyId;
-      if (propertyId) requestedPropertyIds.delete(propertyId);
+      // No quitar del set una unidad que sigue vinculada: solo deja de contar
+      // como solicitud, no como vínculo vigente.
+      if (propertyId && !currentUnitIds.has(propertyId)) requestedPropertyIds.delete(propertyId);
 
       card.style.opacity = '0';
       card.style.transform = 'scale(0.95)';
@@ -312,6 +374,80 @@ export default async function residencyRequestController(contexto) {
     } catch (error) {
       console.error("Error al descartar solicitud:", error);
     }
+  };
+
+  // --- Desvinculación (autoservicio) ---
+  const unlinkOverlay = document.getElementById('residency-unlink-overlay');
+  const unlinkText = document.getElementById('residency-unlink-text');
+  const unlinkWarning = document.getElementById('residency-unlink-warning');
+  const unlinkConfirm = document.getElementById('residency-unlink-confirm');
+  const unlinkCancel = document.getElementById('residency-unlink-cancel');
+  const unlinkClose = document.getElementById('residency-unlink-close');
+
+  const closeUnlinkModal = () => {
+    if (!unlinkOverlay) return;
+    unlinkOverlay.hidden = true;
+    document.body.classList.remove('modal-open');
+    pendingUnlink = null;
+  };
+
+  const openUnlinkModal = (unitId, unitName) => {
+    if (!unlinkOverlay) return;
+    pendingUnlink = { unitId, unitName };
+    unlinkText.textContent = `¿Deseas desvincularte de ${unitName}?`;
+
+    const isLast = currentUnitIds.size <= 1;
+    unlinkWarning.textContent = isLast
+      ? 'Es tu última unidad vinculada: también perderás la membresía del condominio. Podrás solicitar la vinculación de nuevo cuando quieras.'
+      : '';
+    unlinkWarning.hidden = !isLast;
+
+    unlinkConfirm.disabled = false;
+    unlinkConfirm.textContent = 'Desvincularme';
+    unlinkOverlay.hidden = false;
+    document.body.classList.add('modal-open');
+  };
+
+  const onEscape = (event) => {
+    if (event.key === 'Escape' && unlinkOverlay && !unlinkOverlay.hidden) closeUnlinkModal();
+  };
+  document.addEventListener('keydown', onEscape);
+
+  unlinkClose?.addEventListener('click', closeUnlinkModal);
+  unlinkCancel?.addEventListener('click', closeUnlinkModal);
+  unlinkOverlay?.addEventListener('click', (event) => {
+    if (event.target === unlinkOverlay) closeUnlinkModal();
+  });
+
+  unlinkConfirm?.addEventListener('click', async () => {
+    if (!pendingUnlink) return;
+    const { unitId } = pendingUnlink;
+    unlinkConfirm.disabled = true;
+    unlinkCancel.disabled = true;
+    unlinkConfirm.textContent = 'Desvinculando...';
+
+    try {
+      await Membership.unlinkUnit(unitId);
+      // Recarga completa: sessionGuard recalcula propertyIds, la unidad activa
+      // y isResident (si era la última, cae al perfil).
+      window.location.reload();
+    } catch (error) {
+      console.error('Error al desvincular:', error);
+      alert(
+        error?.code === 'LAST_PROPERTY_ADMIN'
+          ? 'El condominio debe conservar al menos un administrador.'
+          : (error?.message || 'No se pudo desvincular.')
+      );
+      unlinkConfirm.disabled = false;
+      unlinkCancel.disabled = false;
+      unlinkConfirm.textContent = 'Desvincularme';
+    }
+  });
+
+  const handleUnlinkClick = (event) => {
+    const btn = event.target.closest('.btn-unlink-mc');
+    if (!btn) return;
+    openUnlinkModal(btn.dataset.unitId, btn.dataset.unitName || 'esta unidad');
   };
 
   // --- Cancelar búsqueda ---
@@ -336,6 +472,7 @@ export default async function residencyRequestController(contexto) {
   selectedList?.addEventListener('click', handleChipRemove);
   residencyForm?.addEventListener('submit', handleSubmit);
   requestStatusList?.addEventListener('click', handleDismiss);
+  currentLinkList?.addEventListener('click', handleUnlinkClick);
   document.getElementById('btn-cancel-search')?.addEventListener('click', handleCancelSearch);
   btnShowSearch?.addEventListener('click', () => {
     showFormContainer();
@@ -350,6 +487,8 @@ export default async function residencyRequestController(contexto) {
     selectedList?.removeEventListener('click', handleChipRemove);
     residencyForm?.removeEventListener('submit', handleSubmit);
     requestStatusList?.removeEventListener('click', handleDismiss);
+    currentLinkList?.removeEventListener('click', handleUnlinkClick);
+    document.removeEventListener('keydown', onEscape);
     document.getElementById('btn-cancel-search')?.removeEventListener('click', handleCancelSearch);
   };
 }

@@ -19,6 +19,7 @@ const NOTIFICATION_TYPES = [
   'MEMBERSHIP_REQUESTED',
   'MEMBERSHIP_APPROVED',
   'MEMBERSHIP_REJECTED',
+  'MEMBERSHIP_UNLINKED',
   // Alias del Worker: escribió MEMBER_* antes de alinear los nombres.
   'MEMBER_APPROVED',
   'MEMBER_REJECTED',
@@ -56,6 +57,11 @@ export default async function notificationsFeedController(contexto) {
     },
     'MEMBERSHIP_REJECTED': {
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
+      class: 'notif-type-membership',
+      route: () => (permissions.isAdmin ? '/dashboard/requests' : '/dashboard/profile')
+    },
+    'MEMBERSHIP_UNLINKED': {
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 17H7A5 5 0 0 1 7 7h2"></path><path d="M15 7h2a5 5 0 0 1 0 10h-2"></path><line x1="8" y1="12" x2="16" y2="12"></line></svg>`,
       class: 'notif-type-membership',
       route: () => (permissions.isAdmin ? '/dashboard/requests' : '/dashboard/profile')
     },

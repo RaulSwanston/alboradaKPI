@@ -1,7 +1,12 @@
 <div id="residency-request-card" class="profile-card residency-request-module">
   <h3 class="profile-card-title">Vínculo con el Condominio</h3>
   <p class="profile-card-desc">Elige tu unidad residencial para asociarla a tu cuenta y gestionar tu vinculación al condominio.</p>
-  
+
+  <div id="current-link-container" class="hidden">
+    <span class="mc-section-label">Vínculo actual</span>
+    <div id="current-link-list" class="membership-cards"></div>
+  </div>
+
   <div id="request-form-container">
     <div class="search-selection-group">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -41,6 +46,24 @@
     </div>
     <div class="btn-show-search-wrap">
       <button type="button" id="btn-show-search" class="button-link">Solicitar otra unidad</button>
+    </div>
+  </div>
+
+  <!-- Modal Desvincularse -->
+  <div class="unlink-modal-overlay" id="residency-unlink-overlay" hidden>
+    <div class="unlink-modal" role="dialog" aria-modal="true" aria-labelledby="residency-unlink-title">
+      <div class="unlink-modal-header">
+        <h3 id="residency-unlink-title">Desvincularse</h3>
+        <button type="button" class="unlink-modal-close" id="residency-unlink-close" aria-label="Cerrar">
+          <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="unlink-modal-subtitle" id="residency-unlink-text"></p>
+      <p class="unlink-modal-warning" id="residency-unlink-warning" hidden></p>
+      <div class="unlink-modal-footer">
+        <button type="button" class="unlink-modal-btn-cancel" id="residency-unlink-cancel">Cancelar</button>
+        <button type="button" class="unlink-modal-btn-confirm" id="residency-unlink-confirm">Desvincularme</button>
+      </div>
     </div>
   </div>
 </div>

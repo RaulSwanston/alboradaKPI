@@ -846,6 +846,38 @@ export async function d1ProcessMembershipRequest(id, status) {
   return apiSend('POST', `membership-requests/${encodeURIComponent(id)}/process`, { status });
 }
 
+/* Vínculo propio (autoservicio) */
+export async function d1GetMyMembership() {
+  const j = await apiGet('membership');
+  return {
+    membership: j.membership ?? null,
+    units: (j.units ?? []).map((u) => ({
+      unitId: u.unitId,
+      name: u.name,
+      relationship: u.relationship,
+      validFrom: u.validFrom ? toDate(u.validFrom) : null
+    }))
+  };
+}
+export async function d1UnlinkMyUnit(unitId) {
+  return apiSend('DELETE', `membership/units/${encodeURIComponent(unitId)}`, null);
+}
+export async function d1UnlinkMyMembership() {
+  return apiSend('DELETE', 'membership', null);
+}
+
+/* Desvinculación desde la vista de Residentes (admin) */
+export async function d1UnlinkResidentUnit(uid, unitId) {
+  return apiSend(
+    'DELETE',
+    `residents/${encodeURIComponent(uid)}/units/${encodeURIComponent(unitId)}`,
+    null
+  );
+}
+export async function d1UnlinkResident(uid) {
+  return apiSend('DELETE', `residents/${encodeURIComponent(uid)}`, null);
+}
+
 /* Actividad directa */
 export async function d1CreateActivity(data) {
   return apiSend('POST', 'activities', {

@@ -71,9 +71,38 @@ export default async function recentActivityController(contexto) {
       label: 'Actividad', 
       svg: '<svg class="activity-icon-svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2m.995-14.901a1 1 0 1 0-1.99 0A5 5 0 0 0 3 6c0 1.098-.5 6-2 7h14c-1.5-1-2-5.902-2-7 0-2.42-1.72-4.44-4.005-4.901"/></svg>', 
       class: '', 
-      category: 'General' 
+      category: 'General'
     }
   };
+
+  // Eventos que el Worker escribe con otro nombre o que aún no tienen entrada.
+  activityConfig['MEMBERSHIP_REQUESTED'] = {
+    label: 'Solicitud de Vinculación',
+    svg: '<svg class="activity-icon-svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1 1 5v9h5V9h4v5h5V5z"/></svg>',
+    class: 'activity-type-service',
+    category: 'Membresía'
+  };
+  activityConfig['MEMBERSHIP_APPROVED'] = {
+    label: 'Vinculación Aprobada',
+    svg: '<svg class="activity-icon-svg" viewBox="0 0 16 16" fill="currentColor"><path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/></svg>',
+    class: 'activity-type-income',
+    category: 'Membresía'
+  };
+  activityConfig['MEMBERSHIP_REJECTED'] = {
+    label: 'Vinculación Rechazada',
+    svg: '<svg class="activity-icon-svg" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16M5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293z"/></svg>',
+    class: '',
+    category: 'Membresía'
+  };
+  activityConfig['MEMBERSHIP_UNLINKED'] = {
+    label: 'Desvinculación',
+    svg: '<svg class="activity-icon-svg" viewBox="0 0 16 16" fill="currentColor"><path d="M6.5 4.5 5 3a3.5 3.5 0 0 0-5 5l2 2a3.5 3.5 0 0 0 5 0l.5-.5-1-1-.5.5a2 2 0 0 1-3 0l-2-2a2 2 0 0 1 3-3l1.5 1.5zm3-2L9.5 3l.5.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1-3 3L10.5 7l-1 1 .5.5a3.5 3.5 0 0 0 5-5l-2-2a3.5 3.5 0 0 0-5 0z"/></svg>',
+    class: '',
+    category: 'Membresía'
+  };
+  activityConfig['MEMBER_APPROVED'] = activityConfig['MEMBERSHIP_APPROVED'];
+  activityConfig['MEMBER_REJECTED'] = activityConfig['MEMBERSHIP_REJECTED'];
+  activityConfig['FEE_GENERATED'] = activityConfig['MONTHLY_FEE_GENERATED'];
 
   /**
    * Formatea un número como moneda USD.

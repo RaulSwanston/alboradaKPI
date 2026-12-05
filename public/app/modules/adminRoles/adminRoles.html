@@ -15,11 +15,38 @@
     <select id="admin-roles-filter" class="admin-roles-select"></select>
   </div>
 
+  <p id="admin-roles-feedback" class="admin-roles-feedback" role="status" hidden></p>
+
   <div id="admin-roles-list" class="admin-roles-list">
     <p class="admin-roles-state"><!-- ::i18n.adminRoles.loading --></p>
   </div>
 
   <div class="admin-roles-footer table-footer">
     <div id="admin-roles-pagination" class="admin-roles-pagination"></div>
+  </div>
+
+  <!-- Modal Desvincular -->
+  <div class="unlink-modal-overlay" id="unlink-modal-overlay" hidden>
+    <div class="unlink-modal" role="dialog" aria-modal="true" aria-labelledby="unlink-modal-title">
+      <div class="unlink-modal-header">
+        <h3 id="unlink-modal-title"><!-- ::i18n.adminRoles.unlinkTitle --></h3>
+        <button type="button" class="unlink-modal-close" id="unlink-modal-close" aria-label="<!-- ::i18n.adminRoles.cancel -->">
+          <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="unlink-modal-subtitle" id="unlink-modal-subtitle"></p>
+      <div class="unlink-modal-body">
+        <div class="unlink-modal-list" id="unlink-modal-list"></div>
+        <label class="unlink-modal-all">
+          <input type="radio" name="unlink-target" value="__all__">
+          <span><!-- ::i18n.adminRoles.unlinkAllOption --></span>
+        </label>
+      </div>
+      <p class="unlink-modal-warning" id="unlink-modal-warning" hidden></p>
+      <div class="unlink-modal-footer">
+        <button type="button" class="unlink-modal-btn-cancel" id="unlink-modal-cancel"><!-- ::i18n.adminRoles.cancel --></button>
+        <button type="button" class="unlink-modal-btn-confirm" id="unlink-modal-confirm" disabled><!-- ::i18n.adminRoles.unlinkConfirm --></button>
+      </div>
+    </div>
   </div>
 </section>
