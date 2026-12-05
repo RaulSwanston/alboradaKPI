@@ -221,37 +221,52 @@
 .btn-approve, .btn-reject {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
   padding: 0.6rem 1.25rem;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 0.75rem;
   font-size: 0.85rem;
   font-weight: 800;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-approve {
   background: var(--color-kaitoke-green-500);
+  border-color: var(--color-kaitoke-green-500);
   color: white;
 }
 
 .btn-approve:hover {
   background: var(--color-kaitoke-green-700);
+  border-color: var(--color-kaitoke-green-700);
 }
 
-.btn-approve:disabled {
+/* Rechazar es la accion destructiva: en reposo se mantiene neutro para no
+   competir con Aprobar; el rojo aparece solo al pasar el cursor. */
+.btn-reject {
+  background: var(--color-gurkha-50);
+  border-color: var(--color-gurkha-200);
+  color: var(--color-text-secondary);
+}
+
+.btn-reject:hover {
+  background: rgba(220, 53, 69, 0.08);
+  border-color: rgba(220, 53, 69, 0.35);
+  color: var(--color-error);
+}
+
+.btn-approve:disabled,
+.btn-reject:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.btn-reject {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-.btn-reject:hover {
-  background: #fecaca;
+.btn-approve:focus-visible,
+.btn-reject:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* --- Modal de Rechazo --- */

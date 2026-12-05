@@ -162,13 +162,11 @@ export default async function paymentApprovalController(contexto) {
 
           <div class="approval-card-actions">
             <div class="approval-buttons">
-              <button class="btn-approve" data-id="${report.id}">
-                <div class="icon-slot-sm" data-icon="check-circle"></div>
-                ${t('paymentApproval.approve')}
-              </button>
               <button class="btn-reject" data-id="${report.id}">
-                <div class="icon-slot-sm" data-icon="x-circle"></div>
                 ${t('paymentApproval.reject')}
+              </button>
+              <button class="btn-approve" data-id="${report.id}">
+                ${t('paymentApproval.approve')}
               </button>
             </div>
           </div>
@@ -200,7 +198,7 @@ export default async function paymentApprovalController(contexto) {
         if (!confirmed) return;
 
         btn.disabled = true;
-        btn.innerHTML = `<div class="icon-slot-sm" data-icon="loader"></div>`;
+        btn.textContent = '...';
 
         try {
           // Si el admin dejó el tipo en "Sin especificar", no mandamos override:
@@ -220,8 +218,7 @@ export default async function paymentApprovalController(contexto) {
           console.error("Error al aprobar:", error);
           alert(t('paymentApproval.approveError', { message: error?.message || '' }));
           btn.disabled = false;
-          btn.innerHTML = `<div class="icon-slot-sm" data-icon="check-circle"></div> ${t('paymentApproval.approve')}`;
-          await handleIcons(btn);
+          btn.textContent = t('paymentApproval.approve');
         }
       });
     });
