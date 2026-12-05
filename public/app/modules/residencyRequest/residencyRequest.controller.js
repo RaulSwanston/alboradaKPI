@@ -122,7 +122,7 @@ export default async function residencyRequestController(contexto) {
       currentLinkList.innerHTML = units.map((unit, index) => {
         const name = unit.name || `Unidad ${unit.unitId}`;
         const since = unit.validFrom instanceof Date && !Number.isNaN(unit.validFrom.getTime())
-          ? ` · Desde ${unit.validFrom.toLocaleDateString()}`
+          ? `Desde ${unit.validFrom.toLocaleDateString()}`
           : '';
         return `
           <div class="mc-card" style="animation-delay:${index * 0.06}s">
@@ -131,7 +131,7 @@ export default async function residencyRequestController(contexto) {
             </div>
             <div class="mc-info">
               <span class="mc-title">${escapeHtml(name)}</span>
-              <span class="mc-sub">${escapeHtml(unit.relationship || 'Residente')}${escapeHtml(since)}</span>
+              <span class="mc-sub"${since ? ` title="${escapeHtml(since)}"` : ''}>${escapeHtml(unit.relationship || 'Residente')}</span>
             </div>
             <button type="button" class="btn-unlink-mc" data-unit-id="${escapeHtml(unit.unitId)}" data-unit-name="${escapeHtml(name)}">Desvincularse</button>
             <div class="mc-actions">

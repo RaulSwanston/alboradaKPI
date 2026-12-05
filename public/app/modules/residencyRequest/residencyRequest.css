@@ -458,40 +458,68 @@
 
 .btn-unlink-mc {
   flex-shrink: 0;
-  padding: 0.45rem 0.8rem;
-  border: 1px solid rgba(220, 53, 69, 0.35);
-  border-radius: 0.5rem;
-  background: white;
-  color: var(--color-error);
-  font-size: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--color-gurkha-200);
+  border-radius: 0.35rem;
+  background: var(--color-gurkha-50);
+  color: var(--color-gurkha-700);
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-unlink-mc:hover {
   background: rgba(220, 53, 69, 0.08);
-  border-color: var(--color-error);
+  border-color: rgba(220, 53, 69, 0.35);
+  color: var(--color-error);
 }
 
-/* La columna de perfil es estrecha también en escritorio. El vínculo actual
-   usa dos filas (icono + datos arriba, acciones debajo) en cualquier ancho. */
+/* El vínculo actual cabe en una sola fila: se compactan icono, separación y
+   pastillas para que el nombre de la unidad no se recorte. */
 #current-link-list .mc-card {
-  flex-wrap: wrap;
-  align-items: flex-start;
+  gap: 0.4rem;
 }
 
-#current-link-list .mc-info {
-  flex: 1 1 calc(100% - 3.25rem);
+#current-link-list .mc-icon {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
-#current-link-list .btn-unlink-mc {
-  margin-left: 3.25rem;
+#current-link-list .mc-icon svg {
+  width: 1rem;
+  height: 1rem;
 }
 
-#current-link-list .mc-actions {
-  margin-left: auto;
+#current-link-list .btn-unlink-mc,
+#current-link-list .mc-badge {
+  padding-left: 0.45rem;
+  padding-right: 0.45rem;
+}
+
+/* En móvil la tarjeta es aún más estrecha: se compacta un poco más para que
+   el nombre de la unidad no se recorte. */
+@media (max-width: 480px) {
+  #current-link-list .mc-card {
+    gap: 0.3rem;
+  }
+
+  #current-link-list .mc-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  #current-link-list .mc-icon svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+
+  #current-link-list .btn-unlink-mc,
+  #current-link-list .mc-badge {
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
+  }
 }
 
 /* Empty state */
