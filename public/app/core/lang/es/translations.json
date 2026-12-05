@@ -759,7 +759,7 @@
     "next": "Siguiente",
     "page": "Página {page}",
     "unlink": "Desvincular",
-    "unlinkTitle": "Desvincular del condominio",
+    "unlinkTitle": "Desvincular",
     "unlinkSubtitle": "Elige de qué unidad desvincular a {name}.",
     "unlinkAllOption": "Quitar del condominio (todas las unidades y la membresía)",
     "unlinkConfirm": "Desvincular unidad",

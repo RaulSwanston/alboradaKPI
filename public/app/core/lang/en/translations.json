@@ -730,7 +730,7 @@
     "next": "Next",
     "page": "Page {page}",
     "unlink": "Unlink",
-    "unlinkTitle": "Unlink from condominium",
+    "unlinkTitle": "Unlink",
     "unlinkSubtitle": "Choose which unit to unlink {name} from.",
     "unlinkAllOption": "Remove from the condominium (all units and membership)",
     "unlinkConfirm": "Unlink unit",

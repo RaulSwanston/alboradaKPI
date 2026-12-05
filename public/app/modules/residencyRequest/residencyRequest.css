@@ -475,22 +475,23 @@
   border-color: var(--color-error);
 }
 
-@media (max-width: 640px) {
-  .mc-card {
-    flex-wrap: wrap;
-  }
+/* La columna de perfil es estrecha también en escritorio. El vínculo actual
+   usa dos filas (icono + datos arriba, acciones debajo) en cualquier ancho. */
+#current-link-list .mc-card {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
 
-  .mc-card .mc-info {
-    flex: 1 1 calc(100% - 3.25rem);
-  }
+#current-link-list .mc-info {
+  flex: 1 1 calc(100% - 3.25rem);
+}
 
-  .btn-unlink-mc {
-    margin-left: 3.25rem;
-  }
+#current-link-list .btn-unlink-mc {
+  margin-left: 3.25rem;
+}
 
-  .mc-actions {
-    margin-left: auto;
-  }
+#current-link-list .mc-actions {
+  margin-left: auto;
 }
 
 /* Empty state */
