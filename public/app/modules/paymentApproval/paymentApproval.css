@@ -45,11 +45,20 @@
   display: none;
 }
 
+/* Grid de tarjetas igual que "Mis Reportes": auto-fill deja una columna en
+   móvil y dos o más en escritorio según el ancho disponible. */
 .approval-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
   margin-top: 1.5rem;
+  align-items: start;
+}
+
+/* Carga / error ocupan la fila completa del grid. */
+.approval-list > .loading-state,
+.approval-list > .error-text {
+  grid-column: 1 / -1;
 }
 
 .approval-card {
@@ -348,13 +357,19 @@
   display: none;
 }
 
-/* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio.
-   El HTML del módulo tiene dos raíces (sección + modal), así que mosaic.js lo
-   envuelve en `.module-paymentApproval`; se cubren ambos casos. El wrapper
-   interno conserva su max-width de 900px: una sola columna centrada. --- */
+/* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio,
+   igual que "Mis Reportes": sin tope de ancho manda el espacio disponible y el
+   auto-fill del grid decide cuántas tarjetas caben (2 en laptop, 3+ en monitores
+   grandes). El HTML del módulo tiene dos raíces (sección + modal), así que
+   mosaic.js lo envuelve en `.module-paymentApproval`; se cubren ambos casos. --- */
 @media (min-width: 992px) {
   [data-content="dashboard"] > .module-paymentApproval,
   [data-content="dashboard"] > .payment-approval-wrapper {
     grid-column: 1 / -1;
+  }
+
+  .payment-approval-wrapper {
+    max-width: none;
+    margin: 0;
   }
 }
