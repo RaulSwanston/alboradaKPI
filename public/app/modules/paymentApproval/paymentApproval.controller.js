@@ -38,6 +38,24 @@ export default async function paymentApprovalController(contexto) {
   const formatCurrency = (amount) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(amount) || 0);
 
+  /**
+   * Aviso flotante reutilizando el contenedor global de toasts (#toast-container),
+   * el mismo que usan las solicitudes de membresia.
+   */
+  const showToast = (message, type = 'success') => {
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+      toastContainer = document.createElement('div');
+      toastContainer.id = 'toast-container';
+      document.body.appendChild(toastContainer);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    toastContainer.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 5000);
+  };
+
   const parseDate = (value) => {
     if (!value) return null;
     if (value.toDate) return value.toDate();
@@ -254,6 +272,7 @@ export default async function paymentApprovalController(contexto) {
       rejectModal.classList.add('hidden');
       currentReportId = null;
       await loadPending();
+      showToast(t('paymentApproval.rejectSuccess'), 'success');
     } catch (error) {
       console.error("Error al rechazar:", error);
       alert(t('paymentApproval.rejectError', { message: error?.message || '' }));
