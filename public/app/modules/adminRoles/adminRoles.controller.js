@@ -157,7 +157,10 @@ export default async function adminRolesController(contexto) {
               <span class="admin-roles-name">${escapeHtml(user.displayName || t('configManager.roles.noName'))}</span>
               <span class="admin-roles-email">${escapeHtml(user.email || '')}</span>
               ${unitsLine}
-              ${statusBadge(status)}
+              <div class="admin-roles-meta">
+                ${statusBadge(status)}
+                ${unlinkButton}
+              </div>
             </div>
           </div>
           <div class="admin-roles-control">
@@ -168,7 +171,6 @@ export default async function adminRolesController(contexto) {
               </select>
             </label>
             <button type="button" class="admin-roles-save" data-save disabled>${escapeHtml(t('adminRoles.save'))}</button>
-            ${unlinkButton}
           </div>
           ${isSelf ? `<span class="admin-roles-note">${escapeHtml(t('adminRoles.selfRoleRestriction'))}</span>` : ''}
         </div>
