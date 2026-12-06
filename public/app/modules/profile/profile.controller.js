@@ -1,4 +1,5 @@
 import { auth } from '../../core/firebase.js';
+import { attachPhoneMask, formatPhoneNumber, stripPhoneFormatting } from '../../core/phone.js';
 import User from '../../models/User.js';
 import { router } from '/router.js';
 
@@ -44,46 +45,6 @@ export default async function profileController(contexto) {
 
   const countryOptionsHtml = countryCodes.map(c => `<button type="button" class="phone-country-option" data-value="${c.code}">${c.label}</button>`).join('');
 
-  // --- Patrones de formato por código de país ---
-  // Cada patrón es un array que define los segmentos de dígitos separados por guión.
-  // Ej: [4, 4] → "XXXX-XXXX", [3, 3, 4] → "XXX-XXX-XXXX"
-  const phonePatterns = {
-    '+507': { mobile: [4, 4], landline: [3, 4] },
-    '+1': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+52': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+54': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+57': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+51': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+56': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+34': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+593': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+591': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+595': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+598': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    '+58': { mobile: [3, 3, 4], landline: [3, 3, 4] },
-    _default: { mobile: [3, 3, 4], landline: [3, 3, 4] }
-  };
-
-  const stripPhoneFormatting = (str) => String(str).replace(/\D/g, '');
-
-  const formatPhoneNumber = (digits, countryCode, phoneType = 'mobile') => {
-    const raw = stripPhoneFormatting(digits);
-    const patterns = phonePatterns[countryCode] || phonePatterns._default;
-    const pattern = patterns[phoneType] || patterns.mobile;
-    const totalLength = pattern.reduce((sum, len) => sum + len, 0);
-    const truncated = raw.slice(0, totalLength);
-    let result = '';
-    let pos = 0;
-    for (let i = 0; i < pattern.length; i++) {
-      const segment = truncated.slice(pos, pos + pattern[i]);
-      if (!segment) break;
-      if (i > 0) result += '-';
-      result += segment;
-      pos += pattern[i];
-    }
-    return result;
-  };
-
   // --- Helpers para Teléfonos ---
   const normalizeToArray = (value) => {
     if (!value) return [];
@@ -128,14 +89,7 @@ export default async function profileController(contexto) {
     const input = row.querySelector('.phone-number-input');
 
     // Input masking: auto-inserta guiones mientras el usuario tipea
-    input.addEventListener('input', () => {
-      const trigger = row.querySelector('.phone-country-trigger');
-      const digits = stripPhoneFormatting(input.value);
-      const formatted = formatPhoneNumber(digits, trigger.dataset.value, phoneType);
-      if (formatted !== input.value) {
-        input.value = formatted;
-      }
-    });
+    attachPhoneMask(input, () => row.querySelector('.phone-country-trigger').dataset.value, phoneType);
 
     // Custom dropdown: toggle y seleccion
     const btn = row.querySelector('.phone-country-btn');
@@ -199,8 +153,8 @@ export default async function profileController(contexto) {
     nameTitle.textContent = userProfile.displayName || user.email?.split('@')[0] || 'Usuario';
 
     // Teléfonos: leer mobile/phones (string o array) y normalizar
-    renderPhoneList('mobiles-container', userProfile.mobiles ?? userProfile.mobile, 'Celular', 'mobile');
-    renderPhoneList('phones-container', userProfile.phones ?? userProfile.phone, 'Teléfono Fijo', 'landline');
+    renderPhoneList('mobiles-container', userProfile.mobiles ?? userProfile.mobile ?? userProfile.phone, 'Celular', 'mobile');
+    renderPhoneList('phones-container', userProfile.phones, 'Teléfono Fijo', 'landline');
   }
 
   const roleBadge = document.getElementById('profile-role-badge');

@@ -1,5 +1,6 @@
 import { handleGoogleAuthentication, handleCreateUserWithEmailAndPassword } from "../../models/Authentication.js";
 import { waitForAuth } from "../../core/firebase.js";
+import { attachPhoneMask } from "../../core/phone.js";
 
 export default async function signup(params) { // MODIFICADO: Ahora es un export default y acepta 'params'
   await initSignupModule();
@@ -26,9 +27,22 @@ async function initSignupModule() {
   // --- Event Listener para el formulario de registro ---
   const signupModule = document.getElementById("signupModule");
   if (signupModule) { // Añadir una comprobación de existencia
+    // Máscara del teléfono opcional: los guiones se insertan solos (6123-4567).
+    const phoneInput = signupModule.querySelector('input[name="SignUpPhone"]');
+    if (phoneInput) attachPhoneMask(phoneInput, () => '+507', 'mobile');
+
     signupModule.addEventListener("submit", async function(e){
       e.preventDefault();
-      const result = await handleCreateUserWithEmailAndPassword(e.target["SignUpUser"].value, e.target["SignUpEmail"].value, e.target["SignUpPassword"].value);
+      errorMessageElement.textContent = '';
+      // El teléfono es opcional: vacío se guarda como null. Solo bloquea el
+      // envío si el usuario escribió algo que no parece un número válido.
+      const phone = normalizePhone(e.target["SignUpPhone"].value);
+      if (phone === false) {
+        errorMessageElement.textContent = 'Escribe un teléfono válido (ej. 6123-4567).';
+        e.target["SignUpPhone"].focus();
+        return;
+      }
+      const result = await handleCreateUserWithEmailAndPassword(e.target["SignUpUser"].value, e.target["SignUpEmail"].value, e.target["SignUpPassword"].value, phone);
       if (result.success) { window.location.href = '/dashboard/resumen';
         // showToast('¡Registro exitoso! Por favor, inicia sesión.');
       }
@@ -50,4 +64,19 @@ async function initSignupModule() {
       passwordToggle.setAttribute("aria-label", isPassword ? "Ocultar contraseña" : "Mostrar contraseña");
     });
   }
+}
+
+/**
+ * Normaliza el teléfono opcional a formato E.164.
+ * Vacío → null; 8 dígitos → +507 (Panamá); con "+" se respeta si es plausible.
+ * Devuelve false cuando el valor no parece un teléfono.
+ */
+function normalizePhone(raw) {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  const digits = value.replace(/[^\d+]/g, '');
+  if (digits.startsWith('+')) return /^\+\d{8,15}$/.test(digits) ? digits : false;
+  if (digits.length === 8) return `+507${digits}`;
+  if (digits.length === 11 && digits.startsWith('507')) return `+${digits}`;
+  return false;
 }

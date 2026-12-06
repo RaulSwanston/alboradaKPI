@@ -24,7 +24,7 @@ export async function handleSignInWithEmailAndPassword(email, password) {
   }
 }
 
-export async function handleCreateUserWithEmailAndPassword(userName, email, password) {
+export async function handleCreateUserWithEmailAndPassword(userName, email, password, phone = null) {
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, email, password);
     const displayName = typeof userName === 'string' ? userName.trim() : '';
@@ -35,7 +35,7 @@ export async function handleCreateUserWithEmailAndPassword(userName, email, pass
     }
     // Guarda el perfil en el backend activo antes de verificar el correo:
     // si el envío falla o el usuario abandona, el nombre ya quedó persistido.
-    await createUserProfile(userCredential.user, displayName);
+    await createUserProfile(userCredential.user, displayName, phone);
     await sendEmailVerification(userCredential.user);
     return { success: true, user: userCredential.user };
   } catch (error) {
