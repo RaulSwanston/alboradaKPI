@@ -203,6 +203,10 @@
       }
     }
   },
+  "roles": {
+    "admin": "Administrator",
+    "resident": "Resident"
+  },
   "topbar": {
     "searchPlaceholder": "Search payments, services or notices...",
     "notifications": "Notifications",

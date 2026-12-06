@@ -420,6 +420,10 @@
     "estadoCuenta": "Estado de cuenta",
     "gastosGenerales": "Gastos Generales"
   },
+  "roles": {
+    "admin": "Administrador",
+    "resident": "Residente"
+  },
   "topbar": {
     "searchPlaceholder": "Buscar pagos, servicios o avisos...",
     "notifications": "Notificaciones",
