@@ -56,6 +56,13 @@ export default async function paymentReportController(contexto) {
   const btnViewMyReports = document.getElementById('btn-view-my-reports');
   const btnSubmit = document.getElementById('btn-submit-report');
 
+  // El placeholder se asigna aquí: Mosaic re-serializa el HTML del módulo con
+  // DOMParser y escapa los `<!-- -->` dentro de atributos, por lo que la
+  // directiva i18n no sobrevive en un `placeholder="..."`.
+  if (propertySearchInput) {
+    propertySearchInput.placeholder = t('paymentReport.adminUnitSearch');
+  }
+
   // Un admin puede crear un reporte a nombre de un residente. El Worker valida
   // que ese residente esté vigente en la unidad; aquí solo se arma el selector.
   const isAdmin = contexto?.data?.permissions?.isAdmin === true;
