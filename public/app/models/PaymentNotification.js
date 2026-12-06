@@ -1,8 +1,8 @@
-import { db, collection, doc, getDoc, writeBatch, serverTimestamp, query, where, orderBy, getDocs, runTransaction } from "../core/firebase.js";
+import { db, collection, doc, getDoc, writeBatch, serverTimestamp, query, where, orderBy, getDocs, runTransaction, deleteDoc } from "../core/firebase.js";
 import { resolveApprovalIncomeType } from "../core/incomeTypes.js";
 import Transaction from "./Transaction.js";
 import AppConfig from "./AppConfig.js";
-import { isD1, d1CreatePaymentNotification, d1PaymentNotifications, d1ApprovePaymentNotification, d1RejectPaymentNotification } from "../core/api.js";
+import { isD1, d1CreatePaymentNotification, d1PaymentNotifications, d1ApprovePaymentNotification, d1RejectPaymentNotification, d1DeletePaymentNotification } from "../core/api.js";
 
 /**
  * Error de validación con mensaje apto para el usuario final. El controlador
@@ -30,7 +30,9 @@ export default class PaymentNotification {
   static async create(data, initiator) {
     if (isD1()) {
       try {
-        const result = await d1CreatePaymentNotification({ ...data, residentUid: initiator?.id });
+        // Un admin puede reportar a nombre de un residente; el Worker ignora
+        // el `residentUid` recibido cuando el actor no es admin.
+        const result = await d1CreatePaymentNotification({ ...data, residentUid: data.residentUid || initiator?.id });
         return result.id;
       } catch (error) {
         console.error("[PaymentNotification] Error D1 al crear reporte:", error);
@@ -79,7 +81,7 @@ export default class PaymentNotification {
       // pendiente. Sin esto, dos reportes podían cubrir la misma factura y el
       // segundo se quedaba atascado al aprobar ("ya no tiene saldo suficiente").
       if (appliedTo.length > 0) {
-        const reports = await PaymentNotification.getByUser(initiator.id);
+        const reports = await PaymentNotification.getByUser(data.residentUid || initiator.id);
         const inReview = new Map();
         for (const report of reports) {
           if (report.status !== 'pending_verification' || report.propertyId !== propertyId) continue;
@@ -120,13 +122,20 @@ export default class PaymentNotification {
 
       // 1. Referencia para la notificación (ID auto-generado)
       const notificationRef = doc(collection(db, "paymentNotifications"));
+      const residentUid = data.residentUid || initiator.id;
+      const residentName = data.residentName || initiator.name || initiator.email || null;
       const reportData = {
         ...data,
         propertyId,
         amount,
         appliedTo,
         excessAmount,
-        residentUid: initiator.id,
+        residentUid,
+        residentName,
+        // Auditoría: quién envió el reporte desde la app (admin en un reporte
+        // a nombre de otra persona; el propio residente en un autoreporte).
+        reportedByUid: initiator.id,
+        reportedByName: initiator.name || initiator.email || null,
         status: 'pending_verification',
         reportDate: serverTimestamp(),
         createdAt: serverTimestamp() // Campo de auditoría estándar
@@ -139,7 +148,7 @@ export default class PaymentNotification {
       batch.set(activityRef, {
         timestamp: serverTimestamp(),
         type: 'PAYMENT_REPORTED',
-        description: `Nuevo reporte de pago de ${initiator.name || initiator.email} para la unidad ${propertyId} por $${amount.toFixed(2)}`,
+        description: `Nuevo reporte de pago de ${residentName || initiator.name || initiator.email} para la unidad ${propertyId} por $${amount.toFixed(2)}`,
         initiator: {
           type: 'USER',
           id: initiator.id,
@@ -163,6 +172,32 @@ export default class PaymentNotification {
       return notificationRef.id;
     } catch (error) {
       console.error("[PaymentNotification] Error al crear reporte:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * Elimina un reporte RECHAZADO. El Worker valida dueño y estado; aquí solo
+   * se refleja la intención. No se toca el feed de actividades: la
+   * notificación de rechazo se conserva como historial.
+   * @param {string} id
+   * @returns {Promise<{id: string, deleted: boolean}>}
+   */
+  static async remove(id) {
+    if (!id) throw validationError('No se indicó el reporte a eliminar.');
+    if (isD1()) {
+      try {
+        return await d1DeletePaymentNotification(id);
+      } catch (error) {
+        console.error("[PaymentNotification] Error D1 al eliminar reporte:", error);
+        throw error;
+      }
+    }
+    try {
+      await deleteDoc(doc(db, "paymentNotifications", id));
+      return { id, deleted: true };
+    } catch (error) {
+      console.error("[PaymentNotification] Error al eliminar reporte:", error);
       throw error;
     }
   }

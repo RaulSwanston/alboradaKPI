@@ -143,6 +143,7 @@ function mapUnit(row) {
     },
     currency: 'USD',
     ownerInfo: {
+      uid: row.owner_uid || null,
       name: row.owner_name || null,
       phone: row.owner_phone || null,
       mobile: row.owner_mobile || null,
@@ -150,6 +151,11 @@ function mapUnit(row) {
     },
     residentUids: row.resident_uids
       ? String(row.resident_uids).split(',').filter(Boolean)
+      : [],
+    // Residentes/dueno vigentes con nombre visible. Solo lo devuelve el
+    // listado de admin (`GET /units`); el resto de lecturas trae [].
+    residents: Array.isArray(row.residents)
+      ? row.residents.map((r) => ({ uid: String(r.uid), name: r.name || String(r.uid) }))
       : [],
     balance:
       Number(row.overpaid_cents ?? 0) > 0
@@ -757,6 +763,9 @@ export async function d1CreatePaymentNotification(data) {
     attachments: data.attachments || null,
   });
 }
+export async function d1DeletePaymentNotification(id) {
+  return apiSend('DELETE', `payment-notifications/${encodeURIComponent(id)}`, null);
+}
 export async function d1PaymentNotifications({ status = null, residentUid = null } = {}) {
   const params = new URLSearchParams();
   if (status) params.set('status', status);
@@ -781,6 +790,10 @@ function mapNotification(n) {
     amount: cents(n.amount_cents),
     residentUid: n.resident_uid,
     residentName: n.resident_name ?? null,
+    // Quién envió el reporte desde la app. En un autoreporte coincide con
+    // `residentUid`; en un reporte creado por un admin es el admin.
+    reportedByUid: n.reported_by_uid ?? null,
+    reportedByName: n.reported_by_name ?? null,
     status: n.status,
     notes: n.notes,
     paymentMethod: n.method,

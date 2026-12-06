@@ -164,6 +164,42 @@
   background: var(--color-gurkha-200);
 }
 
+/* Eliminar un reporte rechazado: acción secundaria y destructiva. */
+.history-delete-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--color-gurkha-200);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--color-gurkha-500, #6b7280);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.history-delete-btn:hover {
+  background: #fef2f2;
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.history-delete-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Auditoría: el reporte lo registró un administrador a nombre del residente. */
+.history-audit .history-value {
+  color: var(--color-gurkha-400);
+  font-weight: 700;
+}
+
 
 /* --- Empty State --- */
 .empty-state {

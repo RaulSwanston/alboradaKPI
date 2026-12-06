@@ -30,6 +30,12 @@ export default async function paymentReportController(contexto) {
   const form = document.getElementById('payment-report-form');
   const propertySelect = document.getElementById('propertyId');
   const propertyContainer = document.getElementById('property-selection-container');
+  const propertySelectGroup = document.getElementById('property-select-group');
+  const adminPropertySearchGroup = document.getElementById('admin-property-search-group');
+  const propertySearchInput = document.getElementById('propertySearchInput');
+  const propertySearchOptions = document.getElementById('property-search-options');
+  const residentContainer = document.getElementById('resident-selection-container');
+  const residentSelect = document.getElementById('residentUid');
   const debtsList = document.getElementById('debts-list');
   const debtsCount = document.getElementById('debts-count');
   const availableLabel = document.getElementById('debts-available-label');
@@ -50,8 +56,15 @@ export default async function paymentReportController(contexto) {
   const btnViewMyReports = document.getElementById('btn-view-my-reports');
   const btnSubmit = document.getElementById('btn-submit-report');
 
+  // Un admin puede crear un reporte a nombre de un residente. El Worker valida
+  // que ese residente esté vigente en la unidad; aquí solo se arma el selector.
+  const isAdmin = contexto?.data?.permissions?.isAdmin === true;
+
   let selectedFile = null;
   let currentPropertyId = null;
+  let adminUnits = [];
+  let selectedResidentUid = null;
+  let selectedResidentName = null;
   let selectedDebtIds = new Set();
   let selectedDebtAmounts = new Map();
   let debtsCache = [];
@@ -64,8 +77,10 @@ export default async function paymentReportController(contexto) {
   // monto total nunca las pisa; solo mueve las que siguen en modo automático.
   let pinnedIds = new Set();
   // Una sola consulta de reportes por carga, compartida por el aviso de
-  // pendientes y por el estado "en revisión" de las facturas.
+  // pendientes y por el estado "en revisión" de las facturas. En modo admin la
+  // clave es el residente elegido, no el admin.
   let pendingReportsPromise = null;
+  let pendingReportsKey = null;
   // El catálogo de iconos se pide una sola vez por carga: `renderDebtCards`
   // corre en cada tecla del importe y no debe refetchear el JSON cada vez.
   let iconsPromise = null;
@@ -101,8 +116,11 @@ export default async function paymentReportController(contexto) {
    * las facturas, así que solo se paga una vez por carga.
    */
   const getPendingReports = () => {
-    if (!pendingReportsPromise) {
-      pendingReportsPromise = PaymentNotification.getByUser(user.uid).catch((error) => {
+    const targetUid = isAdmin ? selectedResidentUid : user.uid;
+    if (!targetUid) return Promise.resolve([]);
+    if (!pendingReportsPromise || pendingReportsKey !== targetUid) {
+      pendingReportsKey = targetUid;
+      pendingReportsPromise = PaymentNotification.getByUser(targetUid).catch((error) => {
         console.warn("[paymentReport] No se pudo consultar reportes pendientes:", error);
         return [];
       });
@@ -112,6 +130,12 @@ export default async function paymentReportController(contexto) {
 
   const loadPendingNotice = async () => {
     if (!pendingNotice) return;
+    // El aviso está redactado en primera persona ("Tienes N reportes"): no
+    // aplica cuando un admin reporta para otra persona.
+    if (isAdmin) {
+      pendingNotice.classList.add('hidden');
+      return;
+    }
     try {
       const reports = await getPendingReports();
       const pending = reports.filter(r => r.status === 'pending_verification');
@@ -139,19 +163,44 @@ export default async function paymentReportController(contexto) {
   updateSubmitState();
 
   try {
-    // Perfil ya preparado por el middleware (role claim-aware: admin por custom claim).
-    const userProfile = contexto.data.userProfile;
-    const propertyIds = userProfile?.propertyIds || [];
+    if (isAdmin) {
+      // El admin puede reportar a nombre de cualquier residente: la unidad no
+      // sale de `propertyIds` (puede no tener ninguna vinculada) sino del
+      // listado completo del condominio.
+      propertyContainer.classList.remove('hidden');
+      if (propertySelectGroup) propertySelectGroup.classList.add('hidden');
+      if (adminPropertySearchGroup) adminPropertySearchGroup.classList.remove('hidden');
 
-    if (propertyIds.length === 0 && userProfile.role !== 'admin') {
-      debtsList.innerHTML = `<div class="info-message"><p>${t('paymentReport.noProperties')}</p></div>`;
+      adminUnits = await Property.getAll('id');
+      if (propertySearchOptions) {
+        propertySearchOptions.innerHTML = adminUnits.map((p) => {
+          const owner = p.ownerInfo?.name || '';
+          const label = [p.name || `Unidad ${p.id}`, owner].filter(Boolean).join(' · ');
+          return `<option value="${escapeHtml(p.id)}">${escapeHtml(label)}</option>`;
+        }).join('');
+      }
+      if (propertySearchInput) {
+        propertySearchInput.onchange = () => handleAdminUnitChange(propertySearchInput.value);
+        propertySearchInput.onkeydown = (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          handleAdminUnitChange(propertySearchInput.value);
+        };
+      }
+      updateSubmitState();
     } else {
-      if (propertyIds.length > 1 || userProfile.role === 'admin') {
+      // Perfil ya preparado por el middleware (role claim-aware: admin por custom claim).
+      const userProfile = contexto.data.userProfile;
+      const propertyIds = userProfile?.propertyIds || [];
+
+      if (propertyIds.length === 0) {
+        debtsList.innerHTML = `<div class="info-message"><p>${t('paymentReport.noProperties')}</p></div>`;
+      } else if (propertyIds.length > 1) {
         propertyContainer.classList.remove('hidden');
         const props = await Promise.all(propertyIds.map(id => Property.getById(id)));
-        propertySelect.innerHTML = `<option value="" disabled selected>${t('paymentReport.selectProperty')}</option>` + 
+        propertySelect.innerHTML = `<option value="" disabled selected>${t('paymentReport.selectProperty')}</option>` +
           props.map(p => `<option value="${p.id}">${p.name || `Unidad ${p.id}`}</option>`).join('');
-        
+
         propertySelect.onchange = (e) => loadDebts(e.target.value);
       } else {
         // Usuario con una sola propiedad: Auto-selección
@@ -171,7 +220,96 @@ export default async function paymentReportController(contexto) {
   /** Habilita el envío solo si hay al menos una factura seleccionable. */
   function updateSubmitState() {
     if (!btnSubmit) return;
-    btnSubmit.disabled = !debtsCache.some(item => !item.inReview);
+    const hasResident = !isAdmin || Boolean(selectedResidentUid);
+    btnSubmit.disabled = !hasResident || !debtsCache.some(item => !item.inReview);
+  }
+
+  /** Invalida la caché de reportes pendientes (cambió de residente). */
+  const resetPendingReports = () => {
+    pendingReportsPromise = null;
+    pendingReportsKey = null;
+  };
+
+  /**
+   * Llena el selector de residente con los vinculados vigentes a la unidad.
+   * Si la unidad no tiene ninguno, bloquea el envío: un reporte sin residente
+   * no tendría dónde guardarse.
+   */
+  const populateResidents = (unit) => {
+    if (!residentSelect || !residentContainer) return;
+    residentContainer.classList.remove('hidden');
+    const residents = Array.isArray(unit?.residents) ? unit.residents : [];
+
+    if (residents.length === 0) {
+      residentSelect.innerHTML = `<option value="">${t('paymentReport.noResidents')}</option>`;
+      residentSelect.disabled = true;
+      selectedResidentUid = null;
+      selectedResidentName = null;
+      resetPendingReports();
+      updateSubmitState();
+      return;
+    }
+
+    residentSelect.disabled = false;
+    residentSelect.innerHTML = residents
+      .map(r => `<option value="${escapeHtml(r.uid)}">${escapeHtml(r.name || r.uid)}</option>`)
+      .join('');
+
+    const first = residents[0];
+    residentSelect.value = first.uid;
+    selectedResidentUid = first.uid;
+    selectedResidentName = first.name || first.uid;
+    resetPendingReports();
+    updateSubmitState();
+  };
+
+  /**
+   * Resuelve la unidad escrita/buscada por el admin. Solo acepta una
+   * coincidencia única para no reportar contra la unidad equivocada.
+   */
+  const handleAdminUnitChange = (rawValue) => {
+    const value = String(rawValue || '').trim();
+    let unit = adminUnits.find(p => String(p.id) === value);
+
+    if (!unit && value) {
+      const lower = value.toLowerCase();
+      const matches = adminUnits.filter(p =>
+        String(p.id || '').toLowerCase().includes(lower) ||
+        String(p.name || '').toLowerCase().includes(lower) ||
+        String(p.ownerInfo?.name || '').toLowerCase().includes(lower)
+      );
+      if (matches.length === 1) unit = matches[0];
+    }
+
+    if (!unit) {
+      currentPropertyId = null;
+      selectedResidentUid = null;
+      selectedResidentName = null;
+      resetPendingReports();
+      if (residentContainer) residentContainer.classList.add('hidden');
+      debtsList.innerHTML = `<div class="info-message"><p>${t('paymentReport.adminUnitHint')}</p></div>`;
+      debtsCache = [];
+      updateSubmitState();
+      return;
+    }
+
+    if (propertySearchInput) propertySearchInput.value = unit.id;
+    currentPropertyId = unit.id;
+    populateResidents(unit);
+    loadDebts(unit.id);
+  };
+
+  if (isAdmin && residentSelect) {
+    residentSelect.onchange = () => {
+      const chosen = residentSelect.selectedOptions?.[0];
+      selectedResidentUid = residentSelect.value || null;
+      selectedResidentName = chosen?.textContent?.trim() || null;
+      resetPendingReports();
+      updateSubmitState();
+      // El reparto es el mismo de la unidad, pero el estado "En revisión"
+      // depende de los reportes pendientes del residente elegido.
+      if (currentPropertyId) loadDebts(currentPropertyId);
+    };
   }
 
   const getSelectedTotal = () => {
@@ -603,6 +741,10 @@ export default async function paymentReportController(contexto) {
       alert(t('paymentReport.requiredProperty'));
       return;
     }
+    if (isAdmin && !selectedResidentUid) {
+      alert(t('paymentReport.requiredResident'));
+      return;
+    }
 
     const reportedAmount = parseFloat(amountInput.value);
     if (!Number.isFinite(reportedAmount) || reportedAmount <= 0) {
@@ -646,9 +788,14 @@ export default async function paymentReportController(contexto) {
     submitBtn.innerHTML = t('paymentReport.sending');
 
     try {
+      // Un residente sube su comprobante a su propio espacio. Cuando un admin
+      // reporta para otra persona, el archivo se guarda bajo el uid del
+      // residente; la autoría real queda en `reported_by` (auditoría).
+      const targetResidentUid = isAdmin ? selectedResidentUid : user.uid;
+
       // 1. Subir Imagen
       const { blob, ext } = await compressImageFile(selectedFile);
-      const key = buildPropertyUploadKey(currentPropertyId, user.uid, 'comprobante', ext);
+      const key = buildPropertyUploadKey(currentPropertyId, targetResidentUid, 'comprobante', ext);
       // `storedKey` lleva el prefijo del condominio (residencial-alborada/052/…):
       // es la forma que el Worker acepta para registrar el adjunto.
       const { url: downloadUrl, storedKey } = await uploadFileToR2WithKey(blob, key);
@@ -656,7 +803,7 @@ export default async function paymentReportController(contexto) {
       // 2. Crear Notificación con el desglose ya validado
       const reportData = {
         propertyId: currentPropertyId,
-        residentUid: user.uid,
+        residentUid: targetResidentUid,
         amount: reportedAmount,
         paymentDate: dateInput.value,
         status: 'pending_verification',
@@ -667,7 +814,7 @@ export default async function paymentReportController(contexto) {
         paymentMethod: document.getElementById('paymentMethod').value || 'transfer',
         incomeTypeId: incomeTypeSelect?.value || null,
         notes: document.getElementById('notes').value || '',
-        residentName: user.displayName || user.email
+        residentName: isAdmin ? (selectedResidentName || targetResidentUid) : (user.displayName || user.email)
       };
 
       // 3. Registrar Notificación y Actividad de forma atómica
@@ -677,19 +824,25 @@ export default async function paymentReportController(contexto) {
         email: user.email 
       });
 
-      showModal(t('paymentReport.successTitle'), t('paymentReport.successMessage'), "check-circle");
+      const successMessage = isAdmin
+        ? t('paymentReport.successMessageAdmin', { name: selectedResidentName || selectedResidentUid, unit: currentPropertyId })
+        : t('paymentReport.successMessage');
+      showModal(t('paymentReport.successTitle'), successMessage, "check-circle");
       form.reset();
       // `form.reset()` borra la fecha porque el input no tiene value por defecto.
       dateInput.value = localToday();
       // El select vuelve a su placeholder, pero `currentPropertyId` sigue siendo
       // la unidad cuyas facturas se están mostrando. Sin esto la pantalla diría
       // "Selecciona una unidad" mientras el envío apunta a la anterior.
-      if (propertyContainer && !propertyContainer.classList.contains('hidden') && currentPropertyId) {
+      if (isAdmin) {
+        if (propertySearchInput && currentPropertyId) propertySearchInput.value = currentPropertyId;
+        if (residentSelect && selectedResidentUid) residentSelect.value = selectedResidentUid;
+      } else if (propertyContainer && !propertyContainer.classList.contains('hidden') && currentPropertyId) {
         propertySelect.value = currentPropertyId;
       }
       btnRemoveFile.click();
       // El reporte recién creado debe verse como "En revisión" en la próxima carga.
-      pendingReportsPromise = null;
+      resetPendingReports();
       loadDebts(currentPropertyId);
       loadPendingNotice();
 

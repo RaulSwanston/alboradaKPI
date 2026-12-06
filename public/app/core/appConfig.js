@@ -393,7 +393,7 @@ export const appConfig = {
           { labelKey: "navigation.requests", path: "/dashboard/requests", icon: "file-text", roles: ["admin"] },
           { labelKey: "navigation.residents", path: "/residents", icon: "users", roles: ["admin"] },
           { labelKey: "navigation.providers", path: "/dashboard/providers", icon: "briefcase", roles: ["admin"] },
-          { labelKey: "navigation.reportPayment", path: "/dashboard/payments/report", icon: "megaphone", roles: ["resident"] },
+          { labelKey: "navigation.reportPayment", path: "/dashboard/payments/report", icon: "megaphone", roles: ["resident", "admin"] },
           { labelKey: "navigation.paymentHistory", path: "/dashboard/payments/history", icon: "clock", roles: ["resident"] },
           { labelKey: "navigation.approvePayments", path: "/dashboard/payments/pending", icon: "wallet", roles: ["admin"] }
         ]
@@ -438,7 +438,7 @@ export const appConfig = {
     { id: "estado-cuenta", labelKey: "quickActions.estadoCuenta", path: "/dashboard/estado-cuenta", icon: "wallet", roles: ["admin", "resident"] },
     { id: "acceso", labelKey: "quickActions.acceso", path: "/acceso", icon: "qr-code", roles: ["admin", "resident"] },
     { id: "gastos-generales", labelKey: "quickActions.gastosGenerales", path: "/dashboard/gastos-generales", icon: "chart-bar", roles: ["admin", "resident"] },
-    { id: "report-payment", labelKey: "quickActions.reportPayment", path: "/dashboard/payments/report", icon: "megaphone", roles: ["resident"] },
+    { id: "report-payment", labelKey: "quickActions.reportPayment", path: "/dashboard/payments/report", icon: "megaphone", roles: ["resident", "admin"] },
     { id: "approve-payments", labelKey: "quickActions.approvePayments", path: "/dashboard/payments/pending", icon: "wallet", roles: ["admin"] },
     { id: "new-resident", labelKey: "quickActions.newResident", path: "/residents", icon: "user-plus", roles: ["admin"] },
     { id: "app-config", labelKey: "quickActions.appConfig", path: "/dashboard/config", icon: "settings", roles: ["admin"] }

@@ -152,6 +152,15 @@
   word-break: break-word;
 }
 
+/* Auditoría: el reporte lo envió un administrador a nombre del residente. */
+.approval-audit {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-gurkha-400);
+}
+
 /* Tipo de ingreso que el admin confirma o corrige antes de aprobar.
    Es scopeado a la tarjeta de aprobacion para no tocar los .form-select de
    otros modulos. */

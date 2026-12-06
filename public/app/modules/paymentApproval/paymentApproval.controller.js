@@ -126,6 +126,8 @@ export default async function paymentApprovalController(contexto) {
               <div>
                 <span class="approval-resident-name">${escapeHtml(report.residentName || '—')}</span>
                 <span class="approval-property">${t('paymentApproval.unit')} ${escapeHtml(report.propertyId || '—')}</span>
+                ${report.reportedByUid && report.reportedByUid !== report.residentUid ? `
+                <span class="approval-audit">${t('paymentApproval.reportedBy')}: ${escapeHtml(report.reportedByName || report.reportedByUid)}</span>` : ''}
               </div>
             </div>
             <span class="approval-amount">${formatCurrency(report.amount)}</span>

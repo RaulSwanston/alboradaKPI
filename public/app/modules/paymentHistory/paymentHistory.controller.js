@@ -21,6 +21,20 @@ export default async function paymentHistoryController(contexto) {
   let allReports = [];
   let activeFilter = 'all';
 
+  const showToast = (message, type = 'success') => {
+    let containerEl = document.getElementById('toast-container');
+    if (!containerEl) {
+      containerEl = document.createElement('div');
+      containerEl.id = 'toast-container';
+      document.body.appendChild(containerEl);
+    }
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.textContent = message;
+    containerEl.appendChild(toast);
+    setTimeout(() => { toast.remove(); }, 5000);
+  };
+
   const statusConfig = {
     pending_verification: {
       label: t('paymentHistory.statusPending'),
@@ -88,6 +102,39 @@ export default async function paymentHistoryController(contexto) {
     });
   };
 
+  /**
+   * Elimina un reporte RECHAZADO. El Worker valida dueño y estado; el botón
+   * solo existe para rechazados, así que no puede tocar saldos ni recibos.
+   * La notificación de rechazo del feed se conserva como historial.
+   */
+  const bindDeleteButtons = () => {
+    listEl.querySelectorAll('.history-delete-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.deleteId;
+        const report = allReports.find(r => r.id === id);
+        if (!report || report.status !== 'rejected') return;
+
+        const confirmed = confirm(t('paymentHistory.deleteConfirm', {
+          amount: formatCurrency(report.amount),
+          unit: report.propertyId || '—'
+        }));
+        if (!confirmed) return;
+
+        btn.disabled = true;
+        try {
+          await PaymentNotification.remove(id);
+          allReports = allReports.filter(r => r.id !== id);
+          render();
+          showToast(t('paymentHistory.deleteSuccess'), 'success');
+        } catch (error) {
+          console.error("Error al eliminar reporte:", error);
+          btn.disabled = false;
+          showToast(t('paymentHistory.deleteError'), 'error');
+        }
+      });
+    });
+  };
+
   const render = () => {
     disposeReceiptPreviews();
 
@@ -147,6 +194,11 @@ export default async function paymentHistoryController(contexto) {
               <span class="history-label">${t('paymentHistory.reviewed')}</span>
               <span class="history-value">${formatDateTime(report.reviewedAt)}</span>
             </div>` : ''}
+            ${report.reportedByUid && report.reportedByUid !== report.residentUid ? `
+            <div class="history-row history-audit">
+              <span class="history-label">${t('paymentHistory.reportedBy')}</span>
+              <span class="history-value">${escapeHtml(report.reportedByName || report.reportedByUid)}</span>
+            </div>` : ''}
             ${report.notes ? `
             <div class="history-row">
               <span class="history-label">${t('paymentHistory.notes')}</span>
@@ -167,12 +219,18 @@ export default async function paymentHistoryController(contexto) {
               <div class="icon-slot-sm" data-icon="receipt"></div>
               ${t('paymentHistory.viewReceipt')}
             </button>` : ''}
+            ${report.status === 'rejected' ? `
+            <button type="button" class="history-delete-btn" data-delete-id="${escapeHtml(report.id)}">
+              <div class="icon-slot-sm" data-icon="trash-2"></div>
+              ${t('paymentHistory.delete')}
+            </button>` : ''}
           </div>
         </div>
       `;
     }).join('');
 
     bindReceiptButtons();
+    bindDeleteButtons();
     hydrateReceiptPreviews(listEl);
     handleIcons(listEl);
   };

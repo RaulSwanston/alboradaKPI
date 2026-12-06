@@ -43,11 +43,28 @@
 
       <!-- Selección de Unidad (Solo visible si es Admin o tiene varias propiedades) -->
       <div id="property-selection-container" class="summary-card hidden">
-        <div class="form-group">
+        <div class="form-group" id="property-select-group">
           <label for="propertyId" class="card-label"><!-- ::i18n.paymentReport.propertyLabel --></label>
           <select id="propertyId" name="propertyId" class="form-select">
             <option value="" disabled selected><!-- ::i18n.paymentReport.loadingUnits --></option>
           </select>
+        </div>
+        <!-- Admin: el residente puede ser cualquiera, así que se busca sobre
+             TODAS las unidades en vez de un <select> de cientos de opciones. -->
+        <div class="form-group hidden" id="admin-property-search-group">
+          <label for="propertySearchInput" class="card-label"><!-- ::i18n.paymentReport.adminUnitLabel --></label>
+          <input type="text" id="propertySearchInput" class="form-input" list="property-search-options" autocomplete="off" placeholder="<!-- ::i18n.paymentReport.adminUnitSearch -->">
+          <datalist id="property-search-options"></datalist>
+          <p class="input-help"><!-- ::i18n.paymentReport.adminUnitHelp --></p>
+        </div>
+      </div>
+
+      <!-- Admin: a nombre de qué residente queda el reporte -->
+      <div id="resident-selection-container" class="summary-card hidden">
+        <div class="form-group">
+          <label for="residentUid" class="card-label"><!-- ::i18n.paymentReport.residentLabel --></label>
+          <select id="residentUid" name="residentUid" class="form-select"></select>
+          <p class="input-help"><!-- ::i18n.paymentReport.residentHelp --></p>
         </div>
       </div>
 
