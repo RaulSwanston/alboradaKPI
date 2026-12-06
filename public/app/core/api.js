@@ -303,6 +303,8 @@ function mapExpense(row) {
     reference: row.reference ?? null,
     paymentMethod: row.method ?? '',
     expenseAccountId: row.expense_account_id ?? '',
+    vendorId: row.vendor_id ?? '',
+    vendorName: row.vendor ?? '',
     status: row.status === 'issued' ? 'active' : 'void',
     createdAt: toDate(row.created_at ?? row.paid_at)
   };
@@ -658,6 +660,7 @@ export async function d1CreateExpense(data) {
     reference: data.reference || null,
     number: data.voucherNumber || null,
     vendor: data.vendor || null,
+    vendorId: data.vendorId || null,
     note: data.description || data.note || null,
     paidAt: (data.effectiveDate?.getTime?.() ?? data.effectiveDate) || Date.now(),
     attachments: data.attachments || null,
@@ -704,6 +707,8 @@ export async function d1UpdateMovement(id, data) {
     number: data.voucherNumber !== undefined ? data.voucherNumber : undefined,
     conceptId: data.concept !== undefined ? data.concept : undefined,
     expenseAccountId: data.expenseAccountId !== undefined ? data.expenseAccountId : undefined,
+    vendorId: data.vendorId !== undefined ? data.vendorId : undefined,
+    vendor: data.vendor !== undefined ? data.vendor : undefined,
     attachments: data.attachments || null,
     receiptKey: data.receiptKey || null,
   });
@@ -747,6 +752,58 @@ export async function d1UpdateExpenseAccount(id, data) {
 }
 export async function d1DeactivateExpenseAccount(id) {
   return apiSend('POST', `expense-accounts/${encodeURIComponent(id)}/deactivate`, null);
+}
+
+/* Proveedores del condominio (a quién se le paga) */
+export async function d1Vendors() {
+  const { vendors } = await apiGet('vendors');
+  return (vendors || []).map((r) => ({
+    id: r.id,
+    name: r.name,
+    service: r.service ?? '',
+    amountCents: r.amount_cents ?? null,
+    amount: r.amount_cents != null ? cents(r.amount_cents) : null,
+    contactName: r.contact_name ?? '',
+    phone: r.phone ?? '',
+    email: r.email ?? '',
+    contractStart: r.contract_start ?? null,
+    contractEnd: r.contract_end ?? null,
+    notes: r.notes ?? '',
+    active: Boolean(r.active),
+    paid: cents(r.paid_cents ?? 0),
+    createdAt: r.created_at != null ? toDate(r.created_at) : null,
+    updatedAt: r.updated_at != null ? toDate(r.updated_at) : null
+  }));
+}
+export async function d1CreateVendor(data) {
+  return apiSend('POST', 'vendors', {
+    name: data.name,
+    service: data.service || null,
+    amountCents: data.amountCents ?? null,
+    contactName: data.contactName || null,
+    phone: data.phone || null,
+    email: data.email || null,
+    contractStart: data.contractStart ?? null,
+    contractEnd: data.contractEnd ?? null,
+    notes: data.notes || null
+  });
+}
+export async function d1UpdateVendor(id, data) {
+  return apiSend('PATCH', `vendors/${encodeURIComponent(id)}`, {
+    name: data.name,
+    service: data.service,
+    amountCents: data.amountCents,
+    contactName: data.contactName,
+    phone: data.phone,
+    email: data.email,
+    contractStart: data.contractStart,
+    contractEnd: data.contractEnd,
+    notes: data.notes,
+    active: data.active
+  });
+}
+export async function d1DeactivateVendor(id) {
+  return apiSend('POST', `vendors/${encodeURIComponent(id)}/deactivate`, null);
 }
 
 /* Notificaciones de pago */

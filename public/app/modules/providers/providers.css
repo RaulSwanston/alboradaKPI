@@ -201,3 +201,447 @@
         gap: 1rem;
     }
 }
+
+/* --- Ocupar ambas columnas del grid padre [data-content="dashboard"] en escritorio ---
+   providers.html tiene varias raíces, así que mosaic.js lo envuelve en
+   .module-wrapper.module-providers y ese es el hijo directo del grid. */
+@media (min-width: 992px) {
+    [data-content="dashboard"] > .module-wrapper.module-providers {
+        grid-column: 1 / -1;
+    }
+}
+
+/* --- Botón "Nuevo proveedor" (cabecera) --- */
+.btn-new-provider {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background-color: var(--color-kaitoke-green-500);
+    color: white;
+    border: none;
+    border-radius: 0.6rem;
+    padding: 0.6rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+}
+
+.btn-new-provider:hover {
+    background-color: var(--color-kaitoke-green-600);
+    transform: translateY(-1px);
+}
+
+/* --- Resumen: dos métricas --- */
+.summary-divider {
+    width: 1px;
+    align-self: stretch;
+    background-color: var(--color-gurkha-200);
+    margin: 0 1.25rem;
+}
+
+/* --- Aviso temporal --- */
+.providers-toast {
+    margin: -0.5rem 0 1rem;
+    padding: 0.65rem 1rem;
+    border-radius: 0.6rem;
+    background-color: var(--color-kaitoke-green-100);
+    border: 1px solid var(--color-kaitoke-green-300, #b7dcc4);
+    color: var(--color-kaitoke-green-800, #1f5135);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.providers-toast.hidden { display: none; }
+
+/* --- Vacío --- */
+.providers-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    background-color: var(--color-gurkha-50);
+    border: 2px dashed var(--color-gurkha-200);
+    border-radius: 1rem;
+}
+
+.providers-empty-title {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--color-gurkha-900);
+}
+
+.providers-empty-text {
+    margin: 0 0 1.1rem;
+    font-size: 0.85rem;
+    color: var(--color-gurkha-600);
+}
+
+.providers-empty .btn-new-provider {
+    margin-left: 0;
+}
+
+/* --- Tarjeta con acciones --- */
+.provider-card {
+    align-items: flex-start;
+}
+
+.provider-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.provider-title-row h3 {
+    flex: 1;
+    min-width: 0;
+    /* Las razones sociales son largas ("TIGER SECURITY COMPANY AND TRAINING
+       CENTER, S.A."): dos líneas antes de recortar, en vez de una sola. */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow: hidden;
+}
+
+.provider-badge-inactive {
+    flex: 0 0 auto;
+    font-size: 0.65rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-gurkha-600);
+    background-color: var(--color-gurkha-200);
+    border-radius: 2rem;
+    padding: 0.12rem 0.5rem;
+}
+
+.provider-card.is-inactive {
+    opacity: 0.72;
+}
+
+.provider-service {
+    margin: 0.15rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-kaitoke-green-700);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.provider-chip {
+    font-size: 0.72rem;
+    color: var(--color-gurkha-700);
+    background-color: white;
+    border: 1px solid var(--color-gurkha-200);
+    border-radius: 2rem;
+    padding: 0.12rem 0.55rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.provider-contract {
+    margin: 0.45rem 0 0;
+    font-size: 0.72rem;
+    color: var(--color-gurkha-600);
+}
+
+.provider-paid {
+    margin: 0.2rem 0 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-gurkha-800, #3b3c2b);
+}
+
+.provider-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+}
+
+.provider-action {
+    width: 2rem;
+    height: 2rem;
+    /* root.css da a TODO <button> padding: .75rem 1rem; con width/height fijos
+       eso dejaba 2px de contenido y el icono se colapsaba a ancho 0. */
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-gurkha-200);
+    background-color: white;
+    color: var(--color-gurkha-700);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.provider-action svg,
+.provider-modal-close svg,
+.btn-new-provider svg {
+    flex: 0 0 auto;
+    display: block;
+}
+
+.provider-action:hover {
+    border-color: var(--color-kaitoke-green-500);
+    color: var(--color-kaitoke-green-700);
+    background-color: var(--color-gurkha-50);
+}
+
+.provider-action.danger:hover {
+    border-color: #d55e65;
+    color: #b23b42;
+    background-color: #fdeced;
+}
+
+/* --- Modal (alta/edición y confirmación) --- */
+body.provider-modal-open {
+    overflow: hidden;
+}
+
+.provider-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: rgba(30, 31, 22, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.provider-modal-overlay.hidden {
+    display: none;
+}
+
+.provider-modal {
+    width: min(680px, 100%);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    background-color: white;
+    border-radius: 1rem;
+    box-shadow: 0 24px 60px rgba(20, 22, 15, 0.28);
+    padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.provider-modal-sm {
+    width: min(460px, 100%);
+}
+
+.provider-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.provider-modal-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--color-gurkha-900);
+}
+
+.provider-modal-close {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-gurkha-200);
+    background-color: white;
+    color: var(--color-gurkha-600);
+    cursor: pointer;
+}
+
+.provider-modal-close:hover {
+    background-color: var(--color-gurkha-100);
+    color: var(--color-gurkha-900);
+}
+
+.provider-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+.provider-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.provider-field.full {
+    grid-column: 1 / -1;
+}
+
+.provider-field label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--color-gurkha-700);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.provider-field .req {
+    color: #d55e65;
+}
+
+.provider-field input,
+.provider-field textarea {
+    width: 100%;
+    border: 1px solid var(--color-gurkha-300);
+    border-radius: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: var(--color-gurkha-900);
+    background-color: white;
+}
+
+.provider-field input:focus,
+.provider-field textarea:focus {
+    outline: none;
+    border-color: var(--color-kaitoke-green-500);
+    box-shadow: 0 0 0 3px rgba(40, 191, 99, 0.15);
+}
+
+.provider-field textarea {
+    resize: vertical;
+}
+
+.provider-form-error {
+    margin: 0.9rem 0 0;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.5rem;
+    background-color: #fdeced;
+    border: 1px solid #f3c3c6;
+    color: #b23b42;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.provider-form-error.hidden {
+    display: none;
+}
+
+.provider-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+}
+
+.provider-btn-cancel {
+    width: auto;
+    height: auto;
+    padding: 0.6rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border-radius: 0.6rem;
+}
+
+.provider-btn-save,
+.provider-btn-danger {
+    border: none;
+    border-radius: 0.6rem;
+    padding: 0.6rem 1.1rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.provider-btn-save {
+    background-color: var(--color-kaitoke-green-500);
+    color: white;
+}
+
+.provider-btn-save:hover {
+    background-color: var(--color-kaitoke-green-600);
+}
+
+.provider-btn-save:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.provider-btn-danger {
+    background-color: #d55e65;
+    color: white;
+}
+
+.provider-btn-danger:hover {
+    background-color: #b23b42;
+}
+
+.provider-btn-danger:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.provider-delete-text {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-gurkha-700);
+    line-height: 1.5;
+}
+
+.provider-delete-name {
+    margin: 0.75rem 0 0;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--color-gurkha-900);
+}
+
+@media (max-width: 640px) {
+    .provider-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .new-concept-header {
+        flex-wrap: wrap;
+    }
+
+    .btn-new-provider {
+        margin-left: 0;
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* En móvil la fila avatar+info+acciones dejaba la ficha en ~40px de texto.
+       Con grid, el avatar ocupa la primera columna, la info el resto del ancho y
+       las acciones bajan a una fila propia alineadas a la derecha. */
+    .provider-card {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr);
+        grid-template-areas:
+            "avatar info"
+            "actions actions";
+        align-items: start;
+        gap: 0.5rem 0.75rem;
+        padding: 1rem;
+    }
+
+    .provider-avatar { grid-area: avatar; }
+    .provider-info { grid-area: info; }
+    .provider-actions {
+        grid-area: actions;
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+}
+

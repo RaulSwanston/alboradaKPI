@@ -35,7 +35,9 @@ router
   // (residente o guardia) según el rol y lo carga vía forcedView.
   .get('/acceso', 'dashboard/acceso-residente', [sessionGuard, accessGuard])
   .get('/dashboard/events', 'dashboard/events', [sessionGuard])
-  .get('/dashboard/providers', 'dashboard/providers', [sessionGuard])
+  // Solo admin: el directorio tiene datos de contacto y montos acordados de
+  // terceros, y solo el admin registra gastos contra proveedores.
+  .get('/dashboard/providers', 'dashboard/providers', [sessionGuard, adminGuard])
   .get('/residents', 'dashboard/residents', [sessionGuard])
   .get('/import-residents', 'dashboard/importResidents', [sessionGuard, adminGuard])
   .get('/import-properties', 'dashboard/importProperties', [sessionGuard, adminGuard])

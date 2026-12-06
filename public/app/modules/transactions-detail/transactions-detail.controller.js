@@ -1,6 +1,7 @@
 import Transaction from "../../models/Transaction.js";
 import Property from "../../models/Property.js";
 import ExpenseAccount from "../../models/ExpenseAccount.js";
+import Vendor from "../../models/Vendor.js";
 import { t } from "../../core/i18n.js";
 import { activeIncomeTypes, resolveIncomeTypeId, INCOME_TYPE_IDS } from "../../core/incomeTypes.js";
 import { uploadFileToR2WithKey, buildPropertyUploadKey, buildExpenseReceiptKey, getAuthObjectURL, revokeAuthObjectURLs } from "../../core/r2.js";
@@ -94,6 +95,10 @@ export default async function transactionsDetailController(contexto) {
   const accountSelect = document.getElementById('td-expense-account');
   const incomeTypeField = document.getElementById('td-income-type-field');
   const incomeTypeSelect = document.getElementById('td-income-type');
+  const vendorField = document.getElementById('td-vendor-field');
+  const vendorSelect = document.getElementById('td-vendor');
+  const vendorOtherField = document.getElementById('td-vendor-other-field');
+  const vendorOtherInput = document.getElementById('td-vendor-other');
   const amountInput = document.getElementById('td-amount');
   const amountField = document.getElementById('td-amount-field');
   const amountLabel = document.getElementById('td-amount-label');
@@ -123,6 +128,7 @@ export default async function transactionsDetailController(contexto) {
   let propertySearchTimer = null;
   let receiptPreviewUrl = null;
   let expenseAccounts = [];
+  let vendors = [];
 
   // =============================================
   //  INIT
@@ -139,6 +145,8 @@ export default async function transactionsDetailController(contexto) {
       await loadProperties();
       await loadExpenseAccounts();
       populateAccountSelect('');
+      await loadVendors();
+      populateVendorSelect();
       attachEvents();
       return;
     }
@@ -148,6 +156,7 @@ export default async function transactionsDetailController(contexto) {
     btnDelete.classList.remove('hidden');
     await loadProperties();
     await loadExpenseAccounts();
+    await loadVendors();
     await loadExistingTransaction(transId);
     attachEvents();
   };
@@ -190,6 +199,66 @@ export default async function transactionsDetailController(contexto) {
         `</optgroup>`;
     });
     accountSelect.innerHTML = html;
+  };
+
+  // =============================================
+  //  VENDORS (proveedores del condominio)
+  // =============================================
+  const escapeOption = (value) =>
+    String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
+  const loadVendors = async () => {
+    try {
+      vendors = await Vendor.getAll();
+    } catch (e) {
+      console.warn('[TD] Error loading vendors:', e);
+      vendors = [];
+    }
+  };
+
+  /**
+   * El proveedor es opcional: si no está en el directorio, el admin escribe el
+   * nombre a mano (`__other__`) y el gasto se registra igual.
+   */
+  const populateVendorSelect = (selectedId = '', fallbackName = '') => {
+    if (!vendorSelect) return;
+
+    const options = ['<option value="">Sin proveedor / no listado</option>'];
+    vendors
+      .filter(v => v.active)
+      .forEach(v => {
+        options.push(`<option value="${escapeOption(v.id)}" ${v.id === selectedId ? 'selected' : ''}>${escapeOption(v.name)}</option>`);
+      });
+
+    // Un proveedor ya desactivado que esté vinculado al gasto se conserva al
+    // editar; si no, el guardado lo perdería en silencio.
+    if (selectedId) {
+      const selected = vendors.find(v => v.id === selectedId);
+      if (selected && selected.active === false) {
+        options.push(`<option value="${escapeOption(selected.id)}" selected>${escapeOption(selected.name)} (inactivo)</option>`);
+      }
+    }
+
+    options.push('<option value="__other__">Otro (escribir nombre)</option>');
+    vendorSelect.innerHTML = options.join('');
+
+    if (selectedId) {
+      vendorSelect.value = selectedId;
+      if (vendorOtherInput) vendorOtherInput.value = '';
+    } else if (fallbackName) {
+      vendorSelect.value = '__other__';
+      if (vendorOtherInput) vendorOtherInput.value = fallbackName;
+    } else {
+      vendorSelect.value = '';
+    }
+    syncVendorOtherVisibility();
+  };
+
+  const syncVendorOtherVisibility = () => {
+    const isOther = vendorSelect?.value === '__other__';
+    vendorOtherField?.classList.toggle('hidden', !isOther);
   };
 
   const populateIncomeTypeSelect = (selectedId = INCOME_TYPE_IDS.INTERESES_BANCARIOS) => {
@@ -357,6 +426,11 @@ export default async function transactionsDetailController(contexto) {
 
     if (accountField) {
       accountField.classList.toggle('hidden', type !== 'EXPENSE');
+    }
+    if (vendorField) {
+      vendorField.classList.toggle('hidden', type !== 'EXPENSE');
+      if (type === 'EXPENSE') syncVendorOtherVisibility();
+      else vendorOtherField?.classList.add('hidden');
     }
 
     if (incomeTypeField) {
@@ -888,6 +962,14 @@ export default async function transactionsDetailController(contexto) {
 
     if (type === 'EXPENSE') {
       data.expenseAccountId = accountSelect?.value || null;
+      const selectedVendor = vendorSelect?.value || '';
+      if (selectedVendor === '__other__') {
+        data.vendorId = null;
+        data.vendor = vendorOtherInput?.value.trim() || null;
+      } else {
+        data.vendorId = selectedVendor || null;
+        data.vendor = null;
+      }
     }
 
     if (isNew) data.idempotencyKey = idempotencyKey;
@@ -1122,6 +1204,7 @@ export default async function transactionsDetailController(contexto) {
       // Expense account (EXPENSE only)
       if (type === 'EXPENSE') {
         populateAccountSelect(trans.expenseAccountId || '');
+        populateVendorSelect(trans.vendorId || '', trans.vendorName || '');
       }
 
       // Status
@@ -1236,6 +1319,10 @@ export default async function transactionsDetailController(contexto) {
         }
       });
     });
+
+    // Proveedor: "Otro" revela el nombre libre. El proveedor nunca es
+    // obligatorio, así que un gasto se registra igual si no está en la lista.
+    vendorSelect?.addEventListener('change', syncVendorOtherVisibility);
 
     // Amount manual override (skip if being set programmatically)
     amountInput.addEventListener('input', () => {
