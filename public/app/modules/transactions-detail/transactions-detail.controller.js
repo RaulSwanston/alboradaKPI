@@ -6,6 +6,7 @@ import { t } from "../../core/i18n.js";
 import { activeIncomeTypes, resolveIncomeTypeId, INCOME_TYPE_IDS } from "../../core/incomeTypes.js";
 import { uploadFileToR2WithKey, buildPropertyUploadKey, buildExpenseReceiptKey, getAuthObjectURL, revokeAuthObjectURLs } from "../../core/r2.js";
 import { compressImageFile } from "../../core/imageCompress.js";
+import { isD1, d1CheckPaymentNumber } from "../../core/api.js";
 
 /** Fecha local en formato YYYY-MM-DD para <input type="date">. */
 const toLocalDateInputValue = (date = new Date()) => {
@@ -104,7 +105,10 @@ export default async function transactionsDetailController(contexto) {
   const amountLabel = document.getElementById('td-amount-label');
   const dateInput = document.getElementById('td-effective-date');
   const dateField = document.getElementById('td-date-field');
+  const bankRefField = document.getElementById('td-bank-ref-field');
+  const bankRefLabel = document.getElementById('td-bank-ref-label');
   const bankRefInput = document.getElementById('td-bank-ref');
+  const bankRefFeedback = document.getElementById('td-bank-ref-feedback');
   const statusField = document.getElementById('td-status-field');
   const statusSelect = document.getElementById('td-status');
 
@@ -129,6 +133,10 @@ export default async function transactionsDetailController(contexto) {
   let receiptPreviewUrl = null;
   let expenseAccounts = [];
   let vendors = [];
+  let receiptNumberTimer = null;
+  let receiptNumberCheckSeq = 0;
+  let receiptNumberState = 'idle';
+  let isCheckingReceipt = false;
 
   // =============================================
   //  INIT
@@ -147,6 +155,7 @@ export default async function transactionsDetailController(contexto) {
       populateAccountSelect('');
       await loadVendors();
       populateVendorSelect();
+      configureBankRefField(getSelectedType());
       attachEvents();
       return;
     }
@@ -358,6 +367,149 @@ export default async function transactionsDetailController(contexto) {
    */
   const PROPERTY_TYPES = new Set(['FEE', 'PAYMENT', 'FINE', 'CREDIT_NOTE']);
   const requiresProperty = (type) => PROPERTY_TYPES.has(type);
+  const BANK_REF_TYPES = new Set(['PAYMENT', 'EXPENSE', 'OTHER_INCOME']);
+
+  const resetBankRefFeedback = () => {
+    receiptNumberCheckSeq++;
+    clearTimeout(receiptNumberTimer);
+    receiptNumberState = 'idle';
+    bankRefInput?.classList.remove('is-valid', 'is-invalid');
+    if (bankRefFeedback) {
+      bankRefFeedback.textContent = '';
+      bankRefFeedback.classList.remove('is-valid', 'is-invalid', 'is-checking');
+      bankRefFeedback.classList.add('hidden');
+    }
+  };
+
+  const setBankRefFeedback = (state, message = '') => {
+    receiptNumberState = state;
+    const invalid = state === 'invalid' || state === 'duplicate';
+    const valid = state === 'available';
+    bankRefInput?.classList.toggle('is-valid', valid);
+    bankRefInput?.classList.toggle('is-invalid', invalid);
+    if (!bankRefFeedback) return;
+    bankRefFeedback.textContent = message;
+    bankRefFeedback.classList.toggle('hidden', !message);
+    bankRefFeedback.classList.toggle('is-valid', valid);
+    bankRefFeedback.classList.toggle('is-invalid', invalid);
+    bankRefFeedback.classList.toggle('is-checking', state === 'checking');
+  };
+
+  /**
+   * En D1 el campo de pago edita `payments.number` (número de recibo) y el
+   * de gasto/ingreso edita `reference`. Los cargos no tienen `reference`, así
+   * que el campo se oculta en vez de mostrar un input que no guarda nada.
+   */
+  const configureBankRefField = (type) => {
+    if (!bankRefField) return;
+    const visible = BANK_REF_TYPES.has(type);
+    bankRefField.classList.toggle('hidden', !visible);
+    resetBankRefFeedback();
+    if (!visible) return;
+    const isPayment = type === 'PAYMENT';
+    if (bankRefLabel) {
+      bankRefLabel.textContent = isPayment ? 'Número de recibo' : 'Referencia Bancaria';
+    }
+    if (bankRefInput) {
+      bankRefInput.placeholder = isPayment
+        ? (isNew ? 'Opcional; vacío = automático' : 'Ej: 19584')
+        : 'Opcional';
+    }
+    if (isPayment) {
+      setBankRefFeedback('idle', isNew ? 'Si lo deja vacío, se genera automáticamente.' : 'Obligatorio.');
+    }
+  };
+
+  const validateReceiptNumberFormat = (value) => {
+    const trimmed = String(value ?? '').trim();
+    if (!trimmed) return { ok: false, message: 'Ingrese el número de recibo.' };
+    if (trimmed.length > 64) return { ok: false, message: 'El número de recibo es demasiado largo.' };
+    if (!/^[A-Za-z0-9-]+$/.test(trimmed)) {
+      return { ok: false, message: 'Use solo números, letras y guiones, sin espacios.' };
+    }
+    return { ok: true, value: trimmed };
+  };
+
+  const checkReceiptNumberLive = async () => {
+    if (getSelectedType() !== 'PAYMENT' || !bankRefInput) return;
+    const raw = bankRefInput.value.trim();
+    const seq = ++receiptNumberCheckSeq;
+    if (!raw) {
+      if (isNew) {
+        setBankRefFeedback('idle', 'Si lo deja vacío, se genera automáticamente.');
+        bankRefInput.classList.remove('is-valid', 'is-invalid');
+      } else {
+        setBankRefFeedback('invalid', 'Ingrese el número de recibo.');
+      }
+      return;
+    }
+    const fmt = validateReceiptNumberFormat(raw);
+    if (!fmt.ok) {
+      setBankRefFeedback('invalid', fmt.message);
+      return;
+    }
+    if (!isD1()) {
+      setBankRefFeedback('idle');
+      return;
+    }
+    setBankRefFeedback('checking', 'Verificando disponibilidad...');
+    try {
+      const result = await d1CheckPaymentNumber(raw, isNew ? null : transId);
+      if (seq !== receiptNumberCheckSeq) return;
+      if (result.available) {
+        setBankRefFeedback('available', 'Número de recibo disponible.');
+      } else if (result.reason === 'duplicate') {
+        setBankRefFeedback('duplicate', `El número de recibo ${raw} ya está en uso.`);
+      } else {
+        setBankRefFeedback('invalid', 'El número de recibo no es válido.');
+      }
+    } catch (error) {
+      if (seq !== receiptNumberCheckSeq) return;
+      const msg = error?.message?.includes('ya está en uso')
+        ? `El número de recibo ${raw} ya está en uso.`
+        : 'No se pudo verificar la disponibilidad; se validará al guardar.';
+      setBankRefFeedback(error?.message?.includes('ya está en uso') ? 'duplicate' : 'error', msg);
+    }
+  };
+
+  const verifyPaymentReceiptForSave = async () => {
+    const raw = bankRefInput.value.trim();
+    if (!raw) {
+      if (isNew) return { ok: true, value: '' };
+      const msg = 'Ingrese el número de recibo.';
+      setBankRefFeedback('invalid', msg);
+      return { ok: false, message: msg };
+    }
+    const fmt = validateReceiptNumberFormat(raw);
+    if (!fmt.ok) {
+      setBankRefFeedback('invalid', fmt.message);
+      return { ok: false, message: fmt.message };
+    }
+    clearTimeout(receiptNumberTimer);
+    if (!isD1()) return { ok: true, value: fmt.value };
+    const seq = ++receiptNumberCheckSeq;
+    setBankRefFeedback('checking', 'Verificando disponibilidad...');
+    try {
+      const result = await d1CheckPaymentNumber(fmt.value, isNew ? null : transId);
+      if (seq !== receiptNumberCheckSeq) {
+        return { ok: false, message: 'Vuelva a intentar guardar.' };
+      }
+      if (result.available) {
+        setBankRefFeedback('available', 'Número de recibo disponible.');
+        return { ok: true, value: fmt.value };
+      }
+      const msg = `El número de recibo ${fmt.value} ya está en uso.`;
+      setBankRefFeedback('duplicate', msg);
+      return { ok: false, message: msg };
+    } catch (error) {
+      const duplicate = error?.code === 'DUPLICATE_RECEIPT_NUMBER' || /ya está en uso/i.test(error?.message || '');
+      const msg = duplicate
+        ? `El número de recibo ${fmt.value} ya está en uso.`
+        : 'No se pudo verificar el número de recibo. Intente de nuevo.';
+      setBankRefFeedback(duplicate ? 'duplicate' : 'error', msg);
+      return { ok: false, message: msg };
+    }
+  };
 
   const setPropertyFieldVisibility = (needsProperty) => {
     propertySearch.classList.toggle('hidden', !needsProperty);
@@ -392,6 +544,7 @@ export default async function transactionsDetailController(contexto) {
       ? 'Monto a condonar (USD)'
       : (isPayment ? 'Monto del pago (USD)' : (isIncome ? 'Monto del ingreso (USD)' : 'Monto (USD)'));
     placeAmountField(isPayment || isCreditNote, amountLabelText);
+    configureBankRefField(type);
 
     setPropertyFieldVisibility(needsProperty);
     if (!needsProperty) {
@@ -860,6 +1013,27 @@ export default async function transactionsDetailController(contexto) {
       alert('Debe seleccionar un método de pago');
       return false;
     }
+    if (type === 'PAYMENT') {
+      const raw = bankRefInput.value.trim();
+      if (!raw && !isNew) {
+        alert('Debe ingresar el número de recibo');
+        bankRefInput.focus();
+        return false;
+      }
+      if (raw) {
+        const fmt = validateReceiptNumberFormat(raw);
+        if (!fmt.ok) {
+          alert(fmt.message);
+          bankRefInput.focus();
+          return false;
+        }
+      }
+      if (receiptNumberState === 'duplicate') {
+        alert(`El número de recibo ${raw} ya está en uso.`);
+        bankRefInput.focus();
+        return false;
+      }
+    }
     return true;
   };
 
@@ -889,7 +1063,7 @@ export default async function transactionsDetailController(contexto) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isSaving) return;
+    if (isSaving || isCheckingReceipt) return;
     if (!validate()) return;
 
     const type = getSelectedType();
@@ -923,6 +1097,24 @@ export default async function transactionsDetailController(contexto) {
       }
     }
 
+    // El número de recibo se revalida contra el servidor justo antes de
+    // guardar: la advertencia en vivo puede haber quedado desactualizada.
+    let receiptNumberValue = '';
+    if (type === 'PAYMENT') {
+      isCheckingReceipt = true;
+      try {
+        const receiptCheck = await verifyPaymentReceiptForSave();
+        if (!receiptCheck.ok) {
+          if (receiptCheck.message) alert(receiptCheck.message);
+          bankRefInput?.focus();
+          return;
+        }
+        receiptNumberValue = receiptCheck.value || '';
+      } finally {
+        isCheckingReceipt = false;
+      }
+    }
+
     isSaving = true;
     setSavingState(true);
 
@@ -942,22 +1134,27 @@ export default async function transactionsDetailController(contexto) {
       status: isNew ? 'verified' : statusSelect.value
     };
 
-    // `bankReference` va con notación de punto al ACTUALIZAR: `updateDoc` reemplaza
-    // el mapa `metadata` completo (no hace merge profundo), así que mandarlo como
-    // objeto en una edición borraría `receiptURL`, `paymentNotificationId`,
-    // `incomeTypeSource`, `adminReviewedBy/Name`… En el alta sí es un mapa, porque
-    // el documento todavía no tiene metadata que preservar.
-    const bankReference = bankRefInput.value.trim() || '';
-    if (isNew) {
-      data.metadata = { bankReference };
-    } else {
-      data['metadata.bankReference'] = bankReference;
+    // Campos reales de D1: `payments.number` se envía como `voucherNumber`
+    // (d1UpdateMovement/d1CreatePayment lo traducen a `number`), mientras que
+    // gastos y otros ingresos usan su columna `reference`.
+    const refValue = bankRefInput.value.trim();
+    if (type === 'PAYMENT') {
+      if (receiptNumberValue) {
+        data.voucherNumber = receiptNumberValue;
+        data.voucherType = 'Recibo';
+      }
+    } else if (type === 'EXPENSE') {
+      data.reference = refValue || null;
     }
 
     if (isIncome) {
       data.incomeTypeId = incomeTypeSelect?.value || INCOME_TYPE_IDS.OTROS_INGRESOS;
-      data.voucherType = 'Nota de Crédito';
-      data.voucherNumber = bankReference || originalTransaction?.voucherNumber || 'N/A';
+      if (isD1()) {
+        data.reference = refValue || null;
+      } else {
+        data.voucherType = 'Nota de Crédito';
+        data.voucherNumber = refValue || originalTransaction?.voucherNumber || 'N/A';
+      }
     }
 
     if (type === 'EXPENSE') {
@@ -1085,6 +1282,13 @@ export default async function transactionsDetailController(contexto) {
       // invisible.
       if (isCreditNote) {
         alert(error?.message || 'No se pudo guardar la nota de crédito.');
+      } else if (error?.code === 'DUPLICATE_RECEIPT_NUMBER' || /ya está en uso/i.test(error?.message || '')) {
+        const msg = error?.message || 'El número de recibo ya está en uso.';
+        if (type === 'PAYMENT') {
+          setBankRefFeedback('duplicate', msg);
+          bankRefInput?.focus();
+        }
+        alert(msg);
       } else if (savedId && type === 'PAYMENT' && data.appliedTo?.length) {
         alert(
           'El pago se guardó, pero no se pudo conciliar con las cuotas seleccionadas.\n\n' +
@@ -1198,8 +1402,14 @@ export default async function transactionsDetailController(contexto) {
         }
       }
 
-      // Bank reference
-      bankRefInput.value = trans.metadata?.bankReference || '';
+      // Número de recibo (D1: payments.number) o referencia bancaria
+      if (type === 'PAYMENT') {
+        bankRefInput.value = trans.receiptNumber ?? trans.voucherNumber ?? '';
+      } else if (type === 'EXPENSE' || type === 'OTHER_INCOME') {
+        bankRefInput.value = trans.reference || trans.metadata?.bankReference || '';
+      } else {
+        bankRefInput.value = '';
+      }
 
       // Expense account (EXPENSE only)
       if (type === 'EXPENSE') {
@@ -1324,6 +1534,36 @@ export default async function transactionsDetailController(contexto) {
     // obligatorio, así que un gasto se registra igual si no está en la lista.
     vendorSelect?.addEventListener('change', syncVendorOtherVisibility);
 
+    // Número de recibo: validación en vivo mientras escribe (formato primero,
+    // disponibilidad en el Worker tras un pequeño debounce).
+    bankRefInput?.addEventListener('input', () => {
+      if (getSelectedType() !== 'PAYMENT') return;
+      clearTimeout(receiptNumberTimer);
+      receiptNumberCheckSeq++;
+      const raw = bankRefInput.value.trim();
+      if (!raw) {
+        setBankRefFeedback('idle', isNew ? 'Si lo deja vacío, se genera automáticamente.' : 'Obligatorio.');
+        bankRefInput.classList.remove('is-valid', 'is-invalid');
+        return;
+      }
+      const fmt = validateReceiptNumberFormat(raw);
+      if (!fmt.ok) {
+        setBankRefFeedback('invalid', fmt.message);
+        return;
+      }
+      setBankRefFeedback('checking', 'Verificando disponibilidad...');
+      receiptNumberTimer = setTimeout(() => {
+        checkReceiptNumberLive();
+      }, 300);
+    });
+
+    bankRefInput?.addEventListener('blur', () => {
+      if (getSelectedType() !== 'PAYMENT') return;
+      clearTimeout(receiptNumberTimer);
+      if (!bankRefInput.value.trim() && isNew) return;
+      checkReceiptNumberLive();
+    });
+
     // Amount manual override (skip if being set programmatically)
     amountInput.addEventListener('input', () => {
       if (_settingAmount) return;
@@ -1389,6 +1629,8 @@ export default async function transactionsDetailController(contexto) {
   return () => {
     // Cleanup
     clearTimeout(propertySearchTimer);
+    clearTimeout(receiptNumberTimer);
+    receiptNumberCheckSeq++;
     document.removeEventListener('keydown', onPreviewKeydown);
     closePreview();
     if (receiptPreviewUrl) URL.revokeObjectURL(receiptPreviewUrl);

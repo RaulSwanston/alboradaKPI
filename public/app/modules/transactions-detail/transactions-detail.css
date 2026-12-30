@@ -677,6 +677,44 @@
   cursor: not-allowed;
 }
 
+/* Validación en vivo del número de recibo */
+.td-input.is-valid {
+  border-color: var(--color-kaitoke-green-500);
+}
+
+.td-input.is-valid:focus {
+  border-color: var(--color-kaitoke-green-600);
+  box-shadow: 0 0 0 4px rgba(40, 191, 99, 0.15);
+}
+
+.td-input.is-invalid {
+  border-color: var(--color-solid-pink-500, #dc2626);
+}
+
+.td-input.is-invalid:focus {
+  border-color: var(--color-solid-pink-600, #b91c1c);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+}
+
+.td-field-feedback {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+
+.td-field-feedback.is-valid {
+  color: var(--color-kaitoke-green-700, #15803d);
+}
+
+.td-field-feedback.is-invalid {
+  color: var(--color-solid-pink-600, #b91c1c);
+}
+
+.td-field-feedback.is-checking {
+  color: var(--color-text-secondary);
+}
+
 /* === Form Footer === */
 .td-form-footer {
   margin-top: 2rem;

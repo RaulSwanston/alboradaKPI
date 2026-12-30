@@ -267,7 +267,12 @@ function mapPayment(row, allocationsByPayment) {
     paidBy: [],
     appliedTo: linked.map((a) => ({ transactionId: a.charge_id, amount: cents(a.amount_cents) })),
     description: row.note || row.description || 'Pago',
+    // En D1 `payments.number` es el número de recibo y `payments.reference`
+    // es la referencia bancaria. `voucherNumber` conserva el fallback histórico
+    // para listados; el formulario de edición usa `receiptNumber` para no
+    // confundir la referencia bancaria con el número de recibo.
     voucherNumber: row.number ?? row.reference ?? '',
+    receiptNumber: row.number ?? '',
     reference: row.reference ?? null,
     paymentMethod: row.method ?? '',
     // En D1, `payments` ES la cuota: el dinero de los residentes aplicado a
@@ -278,10 +283,7 @@ function mapPayment(row, allocationsByPayment) {
     incomeTypeId: row.income_type_id || INCOME_TYPE_IDS.CUOTA_AREA_SOCIAL,
     status: row.status ?? 'verified',
     createdAt: toDate(row.created_at ?? row.received_at),
-    // El controller de transactions-detail lee metadata.bankReference y
-    // metadata.receiptURL para poblar los campos de edición del pago.
     metadata: {
-      bankReference: row.reference ?? null,
       receiptURL
     }
   };
@@ -642,6 +644,9 @@ export async function d1CreatePayment(data) {
   const unitId = !data.propertyId || data.propertyId === '__UNIDENTIFIED__' ? null : data.propertyId;
   return apiSend('POST', 'payments', {
     unitId,
+    // Si viene número de recibo escrito por el administrador, el Worker lo
+    // usa y avanza el secuencial; si no, lo genera automáticamente.
+    number: data.voucherNumber ? String(data.voucherNumber).trim() : null,
     amountCents: toCents(data.amount),
     method: data.paymentMethod || data.method || null,
     reference: data.reference || null,
@@ -650,6 +655,14 @@ export async function d1CreatePayment(data) {
     receivedAt: (data.effectiveDate?.getTime?.() ?? data.effectiveDate) || Date.now(),
     attachments: data.attachments || null,
   });
+}
+
+/** Comprueba en vivo si un número de recibo está libre (admin). */
+export async function d1CheckPaymentNumber(number, excludeId = null) {
+  const params = new URLSearchParams();
+  params.set('number', String(number ?? '').trim());
+  if (excludeId) params.set('excludeId', String(excludeId));
+  return apiGet(`payments/number-available?${params.toString()}`);
 }
 
 export async function d1CreateExpense(data) {
@@ -698,13 +711,19 @@ export async function d1VoidMovement(id) {
 }
 
 export async function d1UpdateMovement(id, data) {
+  // Cada tabla de D1 tiene columnas distintas: `charges` no tiene `reference`
+  // y `other_incomes` no tiene `number`. Enviar la columna equivocada hacía
+  // fallar el PATCH con un error SQL.
+  const type = data.type;
+  const allowReference = type == null || ['PAYMENT', 'EXPENSE', 'OTHER_INCOME'].includes(type);
+  const allowNumber = type == null || ['PAYMENT', 'EXPENSE', 'FEE', 'FINE'].includes(type);
   return apiSend('PATCH', `movements/${encodeURIComponent(id)}`, {
     amountCents: data.amount !== undefined ? Math.abs(toCents(data.amount)) : undefined,
     effectiveDate: data.effectiveDate ? (data.effectiveDate?.getTime?.() ?? data.effectiveDate) : undefined,
     note: data.description !== undefined ? data.description : (data.note !== undefined ? data.note : undefined),
     method: data.paymentMethod !== undefined ? data.paymentMethod : (data.method !== undefined ? data.method : undefined),
-    reference: data.reference !== undefined ? data.reference : undefined,
-    number: data.voucherNumber !== undefined ? data.voucherNumber : undefined,
+    reference: allowReference && data.reference !== undefined ? data.reference : undefined,
+    number: allowNumber && data.voucherNumber !== undefined ? data.voucherNumber : undefined,
     conceptId: data.concept !== undefined ? data.concept : undefined,
     expenseAccountId: data.expenseAccountId !== undefined ? data.expenseAccountId : undefined,
     vendorId: data.vendorId !== undefined ? data.vendorId : undefined,

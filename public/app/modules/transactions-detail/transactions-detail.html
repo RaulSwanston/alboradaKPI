@@ -268,9 +268,10 @@
             <label class="td-field-label" for="td-effective-date">Fecha de Efectividad</label>
             <input type="date" class="td-input" id="td-effective-date" name="effectiveDate" required>
           </div>
-          <div class="td-field">
-            <label class="td-field-label" for="td-bank-ref">Referencia Bancaria</label>
-            <input type="text" class="td-input" id="td-bank-ref" name="bankReference" placeholder="Opcional">
+          <div class="td-field" id="td-bank-ref-field">
+            <label class="td-field-label" for="td-bank-ref" id="td-bank-ref-label">Referencia Bancaria</label>
+            <input type="text" class="td-input" id="td-bank-ref" name="bankReference" placeholder="Opcional" autocomplete="off">
+            <p class="td-field-feedback hidden" id="td-bank-ref-feedback" aria-live="polite"></p>
           </div>
           <div class="td-field hidden" id="td-status-field">
             <label class="td-field-label" for="td-status">Estado</label>
