@@ -1,7 +1,7 @@
 import { db, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, query, where, orderBy, limit, startAfter, serverTimestamp, runTransaction, writeBatch } from "../core/firebase.js";
 import { createActivity } from "./Activities.js";
 import AppConfig from "./AppConfig.js";
-import { isD1, d1UnitTransactions, d1PendingDebts, d1PaymentReconciliation, d1Movements, d1MovementLinks, d1GetMovement, d1CreateCharge, d1CreatePayment, d1CreateExpense, d1CreateOtherIncome, d1CreateCreditNote, d1ApplyPayment, d1VoidMovement, d1UpdateMovement, TYPE_TO_KIND } from "../core/api.js";
+import { isD1, d1UnitTransactions, d1PendingDebts, d1PaymentReconciliation, d1Movements, d1MovementLinks, d1GetMovement, d1PaymentReceiptNumbers, d1CreateCharge, d1CreatePayment, d1CreateExpense, d1CreateOtherIncome, d1CreateCreditNote, d1ApplyPayment, d1VoidMovement, d1UpdateMovement, TYPE_TO_KIND } from "../core/api.js";
 
 /** Tipos que nunca representan una deuda de una unidad, aunque su monto sea negativo. */
 const NON_DEBT_TYPES = new Set(['EXPENSE', 'ADMIN_EXPENSE', 'OTHER']);
@@ -1242,10 +1242,27 @@ export default class Transaction {
           dStart.setHours(0, 0, 0, 0);
           from = dStart.getTime();
         }
-        const movements = await fetchAllMovementPages(
-          { from, to: dEnd.getTime() },
-          limitCount ? Math.min(limitCount, MAX_ROWS) : MAX_ROWS
-        );
+        const to = dEnd.getTime();
+        const [movements, receiptNumbers] = await Promise.all([
+          fetchAllMovementPages(
+            { from, to },
+            limitCount ? Math.min(limitCount, MAX_ROWS) : MAX_ROWS
+          ),
+          d1PaymentReceiptNumbers({ from, to }).catch((error) => {
+            console.warn("[Transaction] No se pudieron cargar los números de recibo reales:", error);
+            return null;
+          })
+        ]);
+        // La vista `ledger` del listado mezcla `number` con `reference` en los
+        // pagos. Se reemplaza por el número crudo de `payments.number` para que
+        // los pagos antiguos con referencia bancaria no muestren una píldora
+        // de recibo falsa.
+        for (const movement of movements) {
+          if (movement.type !== 'PAYMENT') continue;
+          movement.receiptNumber = receiptNumbers
+            ? (receiptNumbers.get(movement.id) ?? '')
+            : '';
+        }
         return sortTransactionsByDateDesc(movements);
       } catch (error) {
         console.error("[Transaction] Error D1 en getByDateRange:", error);

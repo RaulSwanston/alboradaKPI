@@ -494,6 +494,42 @@ export async function d1GetMovement(id) {
 }
 
 /**
+ * Números de recibo reales (`payments.number`) de los pagos del rango.
+ *
+ * El listado `kind=all` usa la vista `ledger`, que para pagos expone
+ * `coalesce(number, reference)`. Eso mezcla el número de recibo con la
+ * referencia bancaria (`TARJETA`, `RIFA`, etc.). Este helper consulta el
+ * endpoint existente `kind=payment` (fila completa de `payments`) para
+ * distinguirlos sin cambiar el Worker.
+ */
+export async function d1PaymentReceiptNumbers({ from = null, to = null } = {}) {
+  const numbers = new Map();
+  let cursor = null;
+  let guard = 0;
+
+  do {
+    const params = new URLSearchParams();
+    params.set('kind', 'payment');
+    params.set('limit', '2000');
+    if (from != null) params.set('from', String(from));
+    if (to != null) params.set('to', String(to));
+    if (cursor) params.set('cursor', cursor);
+
+    const j = await apiGet(`movements?${params.toString()}`);
+    for (const row of j.movements ?? []) {
+      numbers.set(row.id, row.number ?? '');
+    }
+
+    const next = j.nextCursor;
+    if (!next || next === cursor) break;
+    cursor = next;
+    guard += 1;
+  } while (guard < 10);
+
+  return numbers;
+}
+
+/**
  * Asignaciones pago↔cargo de los movimientos de la página visible.
  * El listado (`/movements`) usa la vista delgada y no las trae; este endpoint
  * ligero devuelve también los folios para pintar los chips sin más lecturas.

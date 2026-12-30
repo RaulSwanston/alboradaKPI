@@ -258,7 +258,16 @@ export default async function transactionsController(contexto) {
      * FEE/FINE -> recibos (REC) en paidBy. El label visible es el voucherNumber
      * (fallback description / id). Vacío si no hay vínculos.
      */
-    const refsFor = (tx, byId) => {        const refs = [];
+    const refsFor = (tx, byId) => {
+        const refs = [];
+        if (tx.type === 'PAYMENT') {
+            // Número de recibo propio del pago (píldora verde). El número de
+            // factura (FAC) sigue saliendo de `appliedTo` más abajo.
+            const receiptNumber = tx.receiptNumber !== undefined ? tx.receiptNumber : tx.voucherNumber;
+            if (receiptNumber) {
+                refs.push({ id: tx.id, label: receiptNumber, chipClass: 'rec' });
+            }
+        }
         const links = tx.type === 'PAYMENT'
             ? (tx.appliedTo || [])
             : (tx.type === 'FEE' || tx.type === 'FINE' ? (tx.paidBy || []) : []);
